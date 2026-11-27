@@ -1,6 +1,6 @@
 # 10 — API 与游戏状态设计
 
-> 状态：当前 API 已实现至 Sprint 5（AI 基础接入）· 最后更新：2026-11-27
+> 状态：当前 API 已实现至 Sprint 5（AI 基础接入）与路线节点相册体验补强 · 最后更新：2026-11-27
 
 ## 1. 通用约定
 
@@ -176,7 +176,7 @@
 ### 4.1 场景
 
 - `GET /api/scenes`：开放场景列表，`data = { items: SceneSummary[] }`。
-- `GET /api/scenes/{code}`：场景详情 + 地点列表 + 安全提示；不存在或已下线返回 404。
+- `GET /api/scenes/{code}`：场景详情 + 按 `sortOrder` 排列的地点、每地点 `photos` + 安全提示；不存在或已下线返回 404。
 
 ### 4.2 开始旅程
 
@@ -218,6 +218,30 @@
     { "type": "MOVE", "targetLocationId": 4, "targetLocationName": "朝山坪", "label": "前往朝山坪", "durationMin": 40, "energyCost": 12 },
     { "type": "REST", "targetLocationId": null, "label": "原地休息", "durationMin": 20, "energyCost": null },
     { "type": "DRINK", "targetLocationId": null, "label": "喝水", "durationMin": 2, "energyCost": null }
+  ],
+  "routeNodes": [
+    {
+      "location": {
+        "id": 1,
+        "code": "goukou",
+        "name": "沟口",
+        "altitudeM": 3200,
+        "sortOrder": 10,
+        "photos": [
+          {
+            "id": 1,
+            "imageUrl": "/scenes/haizigou/01-goukou-valley.webp",
+            "motionUrl": "/scenes/haizigou/01-goukou-valley.mp4",
+            "caption": "雪山与草甸",
+            "altText": "山谷草甸与远处雪山的徒步意境参考图",
+            "sortOrder": 1
+          }
+        ]
+      },
+      "visited": true,
+      "current": true,
+      "explored": false
+    }
   ],
   "latestLogs": [],
   "missions": [
@@ -265,7 +289,7 @@
 }
 ```
 
-`playerState.version` 是客户端行动请求 `expectedVersion` 的唯一来源；暂停/继续/结束不递增版本，只有行动递增。`availableActions` 由服务端按状态与资源计算，非 ACTIVE 时为空数组。
+`playerState.version` 是客户端行动请求 `expectedVersion` 的唯一来源；暂停/继续/结束不递增版本，只有行动递增。`availableActions` 由服务端按状态与资源计算，非 ACTIVE 时为空数组。`routeNodes` 是路线相册的唯一解锁依据：起点默认 `visited=true`，后续节点由移动日志变为已到达，`EXPLORE` 后 `explored=true`。
 
 ### 4.5 执行行动
 
@@ -334,7 +358,7 @@ ACTIVE/PAUSED → ABORTED，记录 `endedAt`、`endReason`（默认 `user_abort`
 }
 ```
 
-- `visitedLocations`：起点 + 行动日志中移动的 from/to 去重，按到达顺序排列。
+- `visitedLocations`：起点 + 行动日志中移动的 from/to 去重，按到达顺序排列；每项含该地点 `photos`。
 - `missions`：与旅程视图同构的任务进度；`events`：已触发事件（正序，含地点名）。
 - `exploredLocationCount`：已探索的不同地点数。
 - `stats` 全部来自行动日志计数；`endingNarrative` 按 COMPLETED / ABORTED / ACTIVE 分别生成。
@@ -382,6 +406,14 @@ ACTIVE/PAUSED → ABORTED，记录 `endedAt`、`endReason`（默认 `user_abort`
 ```
 
 返回 `summary`、`highlights`（最多 3 条）、`safetyTip`、`degraded`；非本人 404。
+
+### 4.10 路线相册字段与内容边界
+
+- `SceneLocationResponse` 新增 `sortOrder`、`photos`；图片按 `sortOrder` 升序返回。
+- `LocationPhotoResponse`：`imageUrl` 必填，`motionUrl` 可空，`caption`/`altText` 只用于展示。
+- `JourneyRouteNodeResponse`：包含完整地点和 `visited`、`current`、`explored` 三个服务端状态。
+- 相册路径指向前端 `public/scenes/...` 静态资源，不新增二进制入库或第三方热链。
+- 本地照片为游戏意境参考，响应不宣称为实际地点实时或实景记录；前端必须持续展示该标注。
 
 ## 5. 游戏状态与行动规则（首版基线）
 

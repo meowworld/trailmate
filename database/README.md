@@ -21,10 +21,11 @@ PowerShell 不支持 `<` 输入重定向；在 cmd.exe 中也可用 `mysql -uroo
 | `V3__adventure_engine.sql` | 冒险引擎 7 张表 + 海子沟种子（1 场景、7 地点、12 条单向连接） | 已执行（2026-11-27） |
 | `V4__mission_event_npc.sql` | 任务/事件/NPC 4 张表 + 海子沟种子（2 任务、10 事件、3 NPC） | 已执行（2026-11-27） |
 | `V5__ai_call_log.sql` | `ai_call_log`（AI 调用脱敏元数据，含降级/失败） | 已执行（2026-11-27） |
+| `V6__adventure_location_gallery.sql` | `adventure_location_photo` + 海子沟 7 节点 20 张相册种子 | 已执行（2026-11-27） |
 
 ## 规则
 
-- 已执行脚本不可修改；修复或变更新增 `V6__...` 等脚本。
+- 已执行脚本不可修改；修复或变更新增 `V7__...` 等脚本。
 - 文件名格式：`Vn__short_description.sql`（双下划线）。
 - 新增表/字段必须同步更新 `docs/05-database-design.md`。
 - 脚本应尽量可重复执行：`CREATE TABLE IF NOT EXISTS`，种子数据使用幂等写入。

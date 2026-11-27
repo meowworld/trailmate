@@ -22,7 +22,10 @@
 | Sprint 4 冒烟脚本 | `scripts/sprint4-smoke.ps1` | 任务/NPC 初始视图、EXPLORE/ARRIVE 事件、事件幂等、任务完成、终点 COMPLETED、总结接口与用户隔离、进行中总结、新实例事件独立（18 项） |
 | 后端单元测试（Sprint 5） | `.../ai/rule/AiOutputValidatorTest`、`.../ai/support/AiAvailabilityTest` | 输出清洗/截断/空值、占位 Key 判定（8 项） |
 | Sprint 5 冒烟脚本 | `scripts/sprint5-smoke.ps1` | AI 状态（已配置/降级双模式）、领队问答、装备建议、旅程解读、越权诱导、状态不变、参数校验、用户隔离、核心闭环、`ai_call_log` 落库（14 项；可用 `-BaseUrl` 指定实例） |
-| E2E 手工验证 | Playwright MCP | Sprint 1/2 主链路；Sprint 3：注册→建档→备装备→开始旅程→行进→刷新→暂停/继续→安全结束→重新开始；Sprint 4：任务面板→3 次探索→全路线抵达→总结页；Sprint 5：AI 面板降级→领队问答兜底→装备建议→总结页 AI 解读 |
+| 后端单元测试（路线相册） | `.../adventure/rule/JourneyFootprintCalculatorTest` | 起点默认到达、回溯去重、探索集合（3 项） |
+| 路线相册冒烟脚本 | `scripts/journey-gallery-smoke.ps1` | 7 节点各 2–3 图、20 图/10 动图文件、起点仅点亮、移动解锁、探索状态、总结相册（7 项） |
+| 前端动作萌图测试 | `src/data/__tests__/actionMoments.spec.ts` | 5 个非移动动作映射、MOVE 不映射、所有本地图片存在（2 项） |
+| E2E 手工验证 | Playwright | Sprint 1/2 主链路；Sprint 3：注册→建档→备装备→开始旅程→行进→刷新→暂停/继续→安全结束→重新开始；Sprint 4：任务面板→3 次探索→全路线抵达→总结页；Sprint 5：AI 面板降级→领队问答兜底→装备建议→总结页 AI 解读；路线相册：移动点亮→回看节点→切换图片/动图 |
 | 后端 API 集成测试 | 暂无 | **待补**，Sprint 3 起计划补，尚未落地 |
 
 已知缺口：
@@ -114,6 +117,21 @@ API 集成测试（Spring Boot + MySQL）
 - 输出校验（长度/条数/编码白名单）与可用性判断单测 8 项通过。
 - 冒烟 14 项通过：`degraded=true`、状态不变、越权诱导不泄露、用户隔离 404、参数 400、`ai_call_log` 4 行 DEGRADED。
 - 前端构建通过；Playwright 验证冒险页 AI 面板与总结页解读的降级文案，0 console error；Sprint 1-4 冒烟回归通过（2026-11-27）。
+
+### 路线节点相册体验补强（已完成）
+
+- 单元：起点默认到达、移动足迹顺序与回溯去重、探索集合（3 项）。
+- 数据：7 个节点均有 2–3 张图片，共 20 张 WebP、10 个 MP4；所有数据库路径都能命中本地文件。
+- API：起点只点亮 1 个节点；移动到锅庄坪后点亮数量为 2；探索状态与总结足迹相册一致。
+- 前端：Playwright 验证左侧 7 节点路线、中央已到访相册、右侧动作栏、左右切图、MP4 播放，0 console error。
+- 实际：`mvn test`、`npm.cmd run build`、`journey-gallery-smoke.ps1` 7/7 与 Sprint 4 主链路回归通过（2026-11-27）。
+
+### 非地点动作萌图体验补强（已完成）
+
+- 映射：REST/DRINK/EAT/EXPLORE/OBSERVE 均有本地图与文案，MOVE 返回空并继续路线联动。
+- 资源：5 个 WebP 均存在；排除雏田、无法确认角色和无关主角色素材。
+- 前端：Vitest 2 项、`npm.cmd run build` 通过。
+- Playwright：右侧默认无萌图卡、地点/动作在状态卡上方、点击休息弹窗、确认前体力保持 80、确认后 80→95，0 console error（2026-11-28）。
 
 ### Sprint 6-7（AI 进阶，计划）
 

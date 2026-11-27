@@ -183,7 +183,15 @@ watch(() => route.params.instanceId, load)
         <ol class="visited-list">
           <li v-for="(location, index) in summary.visitedLocations" :key="location.id">
             <span class="visited-index">{{ index + 1 }}</span>
-            <div>
+            <div v-if="location.photos.length" class="visited-photo-strip">
+              <img
+                v-for="photo in location.photos.slice(0, 3)"
+                :key="photo.id"
+                :src="photo.imageUrl"
+                :alt="photo.altText ?? `${location.name}旅途影像`"
+              />
+            </div>
+            <div class="visited-copy">
               <strong>{{ location.name }}</strong>
               <span v-if="location.altitudeM" class="muted">
                 · 游戏设定海拔 {{ location.altitudeM }} m
@@ -424,6 +432,23 @@ h1 {
   border-radius: 0.8rem;
   background: rgba(18, 51, 42, 0.04);
   color: #33473d;
+}
+
+.visited-photo-strip {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 0.25rem;
+}
+
+.visited-photo-strip img {
+  width: 2.4rem;
+  height: 2.8rem;
+  border-radius: 0.38rem;
+  object-fit: cover;
+}
+
+.visited-copy {
+  min-width: 0;
 }
 
 .visited-index {

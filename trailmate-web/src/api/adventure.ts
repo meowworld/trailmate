@@ -18,6 +18,26 @@ export interface SceneLocation {
   altitudeM: number | null
   start: boolean
   end: boolean
+  sortOrder: number
+  photos: LocationPhoto[]
+}
+
+/** 地点相册图；motionUrl 存在时可切换本地动态影像 */
+export interface LocationPhoto {
+  id: number
+  imageUrl: string
+  motionUrl: string | null
+  caption: string | null
+  altText: string | null
+  sortOrder: number
+}
+
+/** 服务端计算出的路线节点激活状态 */
+export interface JourneyRouteNode {
+  location: SceneLocation
+  visited: boolean
+  current: boolean
+  explored: boolean
 }
 
 export interface SceneList {
@@ -110,6 +130,7 @@ export interface AdventureView {
   playerState: PlayerState
   availableActions: AvailableAction[]
   latestLogs: AdventureLog[]
+  routeNodes: JourneyRouteNode[]
   missions: MissionProgress[]
   currentNpcs: NpcProfile[]
   latestEvents: TriggeredEvent[]

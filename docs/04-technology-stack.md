@@ -48,9 +48,12 @@
 ### 前端约定
 
 - 开发代理：`/api` → `http://localhost:18080`。
+- 可选本地代理覆盖：`TRAILMATE_API_TARGET=http://localhost:18081`，用于并行启动验证实例；默认仍为 18080。
 - 令牌存储键：`trailmate_token`；请求自动加 `Authorization: Bearer`。
 - 服务器返回的旅程状态是权威数据，前端不能自行计算最终数值。
 - 当前 Element Plus 全量引入，构建有 >500kB chunk 警告；Sprint 8 评估按需引入。
+- 路线相册使用前端 `public/scenes/<scene>/` 下的 WebP/MP4 静态资源；数据库只保存路径，不保存二进制。
+- 非移动动作萌图使用前端 `public/actions/tsunade/` 下的本地 WebP；动作映射在 `src/data/actionMoments.ts`，不进入 Java 游戏规则。
 
 ### 本机环境注意事项
 

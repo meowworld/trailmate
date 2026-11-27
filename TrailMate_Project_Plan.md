@@ -13,13 +13,15 @@
 | [docs/02-product-requirements.md](docs/02-product-requirements.md) | PRD、用户故事、MVP 验收 |
 | [docs/03-system-architecture.md](docs/03-system-architecture.md) | 架构、模块边界、状态机、并发 |
 | [docs/04-technology-stack.md](docs/04-technology-stack.md) | 实际版本基线与环境注意事项 |
-| [docs/05-database-design.md](docs/05-database-design.md) | 当前表结构与 V1-V5 变更 |
+| [docs/05-database-design.md](docs/05-database-design.md) | 当前表结构与 V1-V6 变更 |
 | [docs/06-spring-ai-design.md](docs/06-spring-ai-design.md) | AI 边界、上下文契约、工具白名单 |
 | [docs/07-engineering-conventions.md](docs/07-engineering-conventions.md) | 分层、API、安全、前端规范 |
 | [docs/08-safety-and-content-boundaries.md](docs/08-safety-and-content-boundaries.md) | 户外安全与内容边界 |
 | [docs/09-development-roadmap.md](docs/09-development-roadmap.md) | Sprint 计划、DoD、风险登记 |
 | [docs/10-api-and-state-design.md](docs/10-api-and-state-design.md) | 现有/计划 API 与行动规则 |
 | [docs/11-testing-strategy.md](docs/11-testing-strategy.md) | 测试分层与验收计划 |
+| [docs/12-route-gallery-assets.md](docs/12-route-gallery-assets.md) | 路线相册素材、标注与转换约定 |
+| [docs/13-action-moments.md](docs/13-action-moments.md) | 非地点动作萌图、映射与素材边界 |
 | [prompts/README.md](prompts/README.md) | 任务卡索引与执行方式 |
 
 ## 2. 产品与 MVP
@@ -122,6 +124,20 @@ MVP 闭环：
   - 前端 `npm.cmd run build` 通过；Playwright 验证降级 UI，0 console error；Sprint 1-4 冒烟回归通过。
   - 切换 DeepSeek Chat 后复测：AI 状态可用，冒烟在已配置/降级两种模式下均 14/14，`ai_call_log` 4 行 `SUCCESS`。
 
+### 产品体验补强：路线相册 — 已完成（2026-11-27）
+
+- V6 `adventure_location_photo`；海子沟 7 个节点共 20 张本地参考图，其中 10 张带 MP4 动图。
+- `routeNodes` 由服务端根据实例当前地点与行动日志计算 `visited/current/explored`，到达节点后自动点亮。
+- 冒险页新增左侧路线、中央相册、右侧状态与行动三栏联动，支持左右切图和动图；总结页足迹带缩略图，图片统一标注为本地游戏意境参考。
+- 足迹计算单测 3 项、路线相册冒烟 7 项通过；Playwright 验证节点移动、回看相册与动图，0 console error。
+
+### 产品体验补强：身心调节动作萌图 — 已完成（2026-11-28）
+
+- 右侧动作栏将地点/动作选择置顶、当前位置与体力置底；REST/DRINK/EAT/EXPLORE/OBSERVE 点击后弹窗展示纲手萌图卡。
+- 弹窗确认后仍由 Java 结算体力、时间与物资；图片不参与规则，MOVE 继续只联动路线和地点相册。
+- 排除雏田、无法确认角色及带无关主角色的素材，页面标注本地同人参考。
+- 前端构建、Vitest 映射/资源测试与 Playwright 悬停、休息结算验证通过。
+
 ### 下一步
 
 执行 Sprint 6：流式对话与 Tool Calling。路线见 [docs/09-development-roadmap.md](docs/09-development-roadmap.md)。
@@ -155,6 +171,8 @@ trailmate-server（单服务）
 | 3 | 冒险引擎 | 场景/地点、旅程、行动结算、暂停/结束 | 已完成 |
 | 4 | 任务与事件 | 主线、事件、NPC 静态资料、旅程总结 | 已完成 |
 | 5 | AI 基础 | ChatClient、领队、结构化输出、降级 | 已完成 |
+| 体验补强 | 路线相册 | V6 地点图片、路线地图、到达点亮、动图 | 已完成 |
+| 体验补强 | 动作萌图 | 非地点动作卡、萌图缩略图、身心调节文案 | 已完成 |
 | 6 | 流式与工具 | SSE、只读 Tool Calling | 下一步 |
 | 7 | Memory 与 RAG | 对话记忆、知识库检索 | 计划 |
 | 8 | 体验与上线 | 移动端、成就、性能、安全 | 计划 |

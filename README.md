@@ -23,6 +23,13 @@
 - Sprint 5 Spring AI 基础接入：已完成。
   - `ai` 功能包、V5 `ai_call_log`；AI 状态、领队问答、装备建议、旅程解读四个接口，未配置 Key 时全部降级。
   - 单元测试 8 项、冒烟 14 项通过；冒险页 AI 面板与总结页 AI 解读，Playwright 验证降级 UI，Sprint 1-4 回归通过。
+- 路线节点相册体验补强：已完成。
+  - V6 `adventure_location_photo`，7 个海子沟节点共配置 20 张本地参考图与 10 个动图；到达节点后由服务端足迹自动点亮相册。
+  - 冒险页采用左路线、中相册、右动作三栏联动；支持节点切换、照片左右查看与动图；足迹冒烟 7 项与 Playwright 验证通过。
+  - 图片为本地练习用游戏意境参考，已在页面标注，不代表实际地点实时画面。
+- 非地点动作萌图体验：已完成。
+  - 右侧顶部优先展示地点与动作选择，当前位置/体力卡置底；点击休息、饮水、进食、探索、观察后弹窗展示纲手同人动作卡。
+  - 动作图片只影响展示，体力、时间与物资仍完全由 Java 规则结算。
 - 下一步：Sprint 6 流式对话与 Tool Calling（见 `docs/09-development-roadmap.md`）。
 
 ## 技术栈
@@ -80,11 +87,12 @@ mysql -uroot -p --default-character-set=utf8mb4 -e "source database/V2__gear_and
 mysql -uroot -p --default-character-set=utf8mb4 -e "source database/V3__adventure_engine.sql"
 mysql -uroot -p --default-character-set=utf8mb4 -e "source database/V4__mission_event_npc.sql"
 mysql -uroot -p --default-character-set=utf8mb4 -e "source database/V5__ai_call_log.sql"
+mysql -uroot -p --default-character-set=utf8mb4 -e "source database/V6__adventure_location_gallery.sql"
 ```
 
 PowerShell 不支持 `<` 输入重定向；在 cmd.exe 中也可用 `mysql -uroot -p < database\V1__init_user_and_hiker.sql`。
 
-V1 创建 `trailmate` 库与用户/档案/登录日志表；V2 创建装备表与 10 项装备种子；V3 创建冒险引擎 7 张表与海子沟种子；V4 创建任务/事件/NPC 4 张表与海子沟主线种子；V5 创建 `ai_call_log`。脚本均可重复执行，已执行脚本不可修改，后续变更新增 V6+。
+V1 创建 `trailmate` 库与用户/档案/登录日志表；V2 创建装备表与 10 项装备种子；V3 创建冒险引擎 7 张表与海子沟种子；V4 创建任务/事件/NPC 4 张表与海子沟主线种子；V5 创建 `ai_call_log`；V6 创建地点相册表并绑定用户本地参考图。脚本均可重复执行，已执行脚本不可修改，后续变更新增 V7+。
 
 ### 2. 启动后端
 
@@ -127,6 +135,7 @@ powershell -ExecutionPolicy Bypass -File scripts/sprint2-smoke.ps1
 powershell -ExecutionPolicy Bypass -File scripts/sprint3-smoke.ps1
 powershell -ExecutionPolicy Bypass -File scripts/sprint4-smoke.ps1
 powershell -ExecutionPolicy Bypass -File scripts/sprint5-smoke.ps1
+powershell -ExecutionPolicy Bypass -File scripts/journey-gallery-smoke.ps1
 ```
 
 ## 配置
@@ -157,13 +166,15 @@ AI 接入（Sprint 5）已切换为 DeepSeek Chat，通过环境变量覆盖，K
 | [docs/02-product-requirements.md](docs/02-product-requirements.md) | PRD、用户故事、MVP 验收 |
 | [docs/03-system-architecture.md](docs/03-system-architecture.md) | 架构、状态机、并发 |
 | [docs/04-technology-stack.md](docs/04-technology-stack.md) | 版本基线与环境注意事项 |
-| [docs/05-database-design.md](docs/05-database-design.md) | 表结构与 V1-V5 变更 |
+| [docs/05-database-design.md](docs/05-database-design.md) | 表结构与 V1-V6 变更 |
 | [docs/06-spring-ai-design.md](docs/06-spring-ai-design.md) | AI 边界、工具白名单、评估 |
 | [docs/07-engineering-conventions.md](docs/07-engineering-conventions.md) | 分层、API、安全、前端规范 |
 | [docs/08-safety-and-content-boundaries.md](docs/08-safety-and-content-boundaries.md) | 户外安全与内容边界 |
 | [docs/09-development-roadmap.md](docs/09-development-roadmap.md) | Sprint 计划、DoD、风险 |
 | [docs/10-api-and-state-design.md](docs/10-api-and-state-design.md) | 现有与计划 API、行动规则 |
 | [docs/11-testing-strategy.md](docs/11-testing-strategy.md) | 测试分层与验收计划 |
+| [docs/12-route-gallery-assets.md](docs/12-route-gallery-assets.md) | 路线相册素材、标注与转换约定 |
+| [docs/13-action-moments.md](docs/13-action-moments.md) | 非地点动作萌图、映射与素材边界 |
 | [prompts/README.md](prompts/README.md) | 任务卡索引 |
 
 ## 开发约定（摘要）

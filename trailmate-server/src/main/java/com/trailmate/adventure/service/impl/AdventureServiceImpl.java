@@ -11,6 +11,7 @@ import com.trailmate.adventure.dto.response.AdventureViewResponse;
 import com.trailmate.adventure.dto.response.JourneyEventResponse;
 import com.trailmate.adventure.dto.response.JourneyStatsResponse;
 import com.trailmate.adventure.dto.response.JourneySummaryResponse;
+import com.trailmate.adventure.dto.response.LocationPhotoResponse;
 import com.trailmate.adventure.dto.response.PlayerStateResponse;
 import com.trailmate.adventure.dto.response.SceneLocationResponse;
 import com.trailmate.adventure.dto.response.SceneSummaryResponse;
@@ -29,8 +30,10 @@ import com.trailmate.adventure.mapper.AdventureSceneMapper;
 import com.trailmate.adventure.rule.AdventureActionType;
 import com.trailmate.adventure.rule.AdventureRules;
 import com.trailmate.adventure.rule.AdventureStatus;
+import com.trailmate.adventure.rule.JourneyFootprintCalculator;
 import com.trailmate.adventure.service.AdventureService;
 import com.trailmate.adventure.service.support.AdventureViewAssembler;
+import com.trailmate.adventure.service.support.LocationGalleryAssembler;
 import com.trailmate.common.api.ErrorCodes;
 import com.trailmate.common.exception.BizException;
 import com.trailmate.event.dto.response.MissionProgressResponse;
@@ -48,10 +51,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -74,6 +77,7 @@ public class AdventureServiceImpl implements AdventureService {
     private final HikerProfileService hikerProfileService;
     private final GearService gearService;
     private final AdventureViewAssembler assembler;
+    private final LocationGalleryAssembler galleryAssembler;
     private final AdventureEventService eventService;
 
     /**
@@ -88,6 +92,7 @@ public class AdventureServiceImpl implements AdventureService {
      * @param hikerProfileService 徒步者档案服务
      * @param gearService         装备清单服务
      * @param assembler           旅程视图装配器
+     * @param galleryAssembler    地点相册装配器
      * @param eventService        任务、事件与 NPC 服务
      */
     public AdventureServiceImpl(AdventureSceneMapper sceneMapper,
@@ -99,6 +104,7 @@ public class AdventureServiceImpl implements AdventureService {
                                 HikerProfileService hikerProfileService,
                                 GearService gearService,
                                 AdventureViewAssembler assembler,
+                                LocationGalleryAssembler galleryAssembler,
                                 AdventureEventService eventService) {
         this.sceneMapper = sceneMapper;
         this.locationMapper = locationMapper;
@@ -109,6 +115,7 @@ public class AdventureServiceImpl implements AdventureService {
         this.hikerProfileService = hikerProfileService;
         this.gearService = gearService;
         this.assembler = assembler;
+        this.galleryAssembler = galleryAssembler;
         this.eventService = eventService;
     }
 
@@ -492,32 +499,22 @@ public class AdventureServiceImpl implements AdventureService {
                 .orderByAsc(AdventureLocation::getSortOrder));
         Map<Long, AdventureLocation> locationById = locations.stream()
                 .collect(Collectors.toMap(AdventureLocation::getId, Function.identity(), (first, second) -> first));
+        Map<Long, List<LocationPhotoResponse>> photosByLocation = galleryAssembler.loadByLocation(locations);
 
-        LinkedHashSet<Long> visitedIds = new LinkedHashSet<>();
-        locations.stream()
+        Long startLocationId = locations.stream()
                 .filter(location -> Boolean.TRUE.equals(location.getIsStart()))
+                .map(AdventureLocation::getId)
                 .findFirst()
-                .ifPresent(location -> visitedIds.add(location.getId()));
-        for (AdventureActionLog log : logs) {
-            if (log.getFromLocationId() != null) {
-                visitedIds.add(log.getFromLocationId());
-            }
-            if (log.getToLocationId() != null) {
-                visitedIds.add(log.getToLocationId());
-            }
-        }
+                .orElse(null);
+        Set<Long> visitedIds = JourneyFootprintCalculator.visitedLocationIds(startLocationId, logs);
         List<SceneLocationResponse> visitedLocations = visitedIds.stream()
                 .map(locationById::get)
                 .filter(Objects::nonNull)
-                .map(SceneLocationResponse::from)
+                .map(location -> SceneLocationResponse.from(
+                        location, photosByLocation.getOrDefault(location.getId(), List.of())))
                 .toList();
 
-        int exploredCount = (int) logs.stream()
-                .filter(log -> "EXPLORE".equals(log.getActionType()))
-                .map(AdventureActionLog::getFromLocationId)
-                .filter(Objects::nonNull)
-                .distinct()
-                .count();
+        int exploredCount = JourneyFootprintCalculator.exploredLocationIds(logs).size();
         boolean reachedEnd = AdventureStatus.COMPLETED.name().equals(instance.getStatus());
         List<MissionProgressResponse> missions = eventService.missionProgress(
                 instance.getSceneId(), exploredCount, reachedEnd);
@@ -531,7 +528,10 @@ public class AdventureServiceImpl implements AdventureService {
                 instanceId,
                 instance.getStatus(),
                 scene == null ? null : SceneSummaryResponse.from(scene),
-                finalLocation == null ? null : SceneLocationResponse.from(finalLocation),
+                finalLocation == null
+                        ? null
+                        : SceneLocationResponse.from(
+                                finalLocation, photosByLocation.getOrDefault(finalLocation.getId(), List.of())),
                 PlayerStateResponse.from(state),
                 instance.getStartedAt(),
                 instance.getEndedAt(),

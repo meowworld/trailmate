@@ -1,13 +1,13 @@
 # 05 — 数据库设计
 
 > 状态：生效中 · 最后更新：2026-11-27
-> 当前版本：V1-V5 已执行。
+> 当前版本：V1-V6 已执行。
 
 ## 1. 数据库原则
 
 - MySQL 8，字符集 `utf8mb4`，排序规则 `utf8mb4_0900_ai_ci`。
 - 使用 `database/` 下按顺序编号的 SQL 脚本管理结构，由开发者手动执行；不使用 Flyway。
-- 已执行过的脚本不可直接修改；新增变更通过新建后续版本脚本（V6+）演进。
+- 已执行过的脚本不可直接修改；新增变更通过新建后续版本脚本（V7+）演进。
 - 游戏存档和业务事实由数据库保存，不依赖模型记忆。
 - API DTO 与数据库 Entity 分离。
 - 时间字段统一使用 `DATETIME`，应用与数据库时区统一为 `Asia/Shanghai`。
@@ -107,7 +107,7 @@
 
 ### 4.3 初始化数据
 
-V2 已执行（2026-11-27）：内置 10 项海子沟装备，其中 7 项必需（登山鞋、冲锋衣、保暖层、头灯、急救包、饮用水、能量食品），3 项可选（登山杖、离线地图、防晒用品）。必需项由 `required_default` 标识；后续内容调整用新版本脚本（V6+），不直接改 V2。
+V2 已执行（2026-11-27）：内置 10 项海子沟装备，其中 7 项必需（登山鞋、冲锋衣、保暖层、头灯、急救包、饮用水、能量食品），3 项可选（登山杖、离线地图、防晒用品）。必需项由 `required_default` 标识；后续内容调整用新版本脚本（V7+），不直接改 V2。
 
 ## 5. Sprint 3 表结构（V3，已执行）
 
@@ -337,7 +337,34 @@ V4 已执行（2026-11-27），可重复执行：
 
 约束：`INDEX(user_id, id)`、`INDEX(capability, create_time)`，`FK(user_id) → sys_user(id)`。只追加不更新；每次 AI 调用（含降级）写一行，不保存对话原文、令牌与密钥。
 
-## 8. 数据库迁移流程
+## 8. 路线相册表结构（V6，已执行）
+
+脚本：[database/V6__adventure_location_gallery.sql](../database/V6__adventure_location_gallery.sql)
+
+### 8.1 adventure_location_photo（地点相册）
+
+| 字段 | 类型 | 约束 | 说明 |
+|---|---|---|---|
+| id | BIGINT UNSIGNED | PK | 主键 |
+| location_id | BIGINT UNSIGNED | NOT NULL, FK | 关联 `adventure_location` |
+| image_url | VARCHAR(255) | NOT NULL | 前端静态图片路径 |
+| motion_url | VARCHAR(255) | NULL | 可选 MP4 动态影像路径 |
+| caption | VARCHAR(100) | NULL | 相册短标题 |
+| alt_text | VARCHAR(200) | NULL | 无障碍描述 |
+| sort_order | INT | NOT NULL DEFAULT 0 | 节点内展示顺序 |
+| status | TINYINT | NOT NULL DEFAULT 1 | 1 启用，0 停用 |
+| create_time | DATETIME | NOT NULL | 创建时间 |
+
+约束：`UNIQUE(location_id, sort_order)`、`INDEX(location_id)`；删除地点受限，避免孤儿相册。
+
+### 8.2 V6 种子与内容边界
+
+- 海子沟 7 个节点共 20 张 WebP：6 个节点各 3 张、终点 2 张。
+- 10 张图片配置 MP4 动图路径。
+- 图片文件位于 `trailmate-web/public/scenes/haizigou/`，数据库只保存相对 URL。
+- 图片为本地练习用游戏意境参考，来源说明见 [12-route-gallery-assets.md](12-route-gallery-assets.md)，不得描述为实际地点实时画面。
+
+## 9. 数据库迁移流程
 
 1. 在 `database/` 新建 `Vn__short_description.sql`，包含变更与必要注释。
 2. 本地执行：`mysql -uroot -p --default-character-set=utf8mb4 -e "source database/Vn__xxx.sql"`（PowerShell 不支持 `<` 重定向）。
@@ -345,7 +372,7 @@ V4 已执行（2026-11-27），可重复执行：
 4. 已执行脚本不再修改；修复走新版本脚本。
 5. 测试环境与开发环境使用独立数据库，不共享测试数据。
 
-## 9. 关键设计约束
+## 10. 关键设计约束
 
 - `username`、`hiker_profile.user_id` 建唯一索引。
 - 高频查询字段建索引，不做无依据的全列索引。
@@ -353,3 +380,4 @@ V4 已执行（2026-11-27），可重复执行：
 - 关键状态更新使用 `version` 乐观锁，冲突返回 409。
 - 数值字段在 Java 规则层定义范围与边界；数据库不替代业务校验。
 - 不信任客户端提交的体力、时间、物资最终值。
+- 路线节点是否点亮由实例当前地点与行动日志计算；图片表不保存用户进度。

@@ -30,11 +30,11 @@
 
 ## 当前实现状态（2026-11-27）
 
-- 已完成：Sprint 0 环境、Sprint 1 用户系统与档案、Sprint 2 装备与行前准备、Sprint 3 冒险引擎、Sprint 4 任务/事件/NPC 与旅程总结、Sprint 5 Spring AI 基础接入与降级。
+- 已完成：Sprint 0 环境、Sprint 1 用户系统与档案、Sprint 2 装备与行前准备、Sprint 3 冒险引擎、Sprint 4 任务/事件/NPC 与旅程总结、Sprint 5 Spring AI 基础接入与降级、路线节点相册与到达点亮体验、非地点动作萌图体验。
 - 后端结构：单服务 `trailmate-server`，功能包 `common`、`config`、`handler`、`system`、`hiker`、`gear`、`adventure`、`event`、`ai`。
 - 认证：SaToken（`Authorization: Bearer <token>`），密码 BCrypt。
-- 数据库：`database/` 下 V1-V5 已执行，不使用 Flyway。
-- 前端：Vue 3 + TS + Router 5 + Pinia 4 + Element Plus；已有首页、登录、注册、档案页、行前准备页、冒险页（含 AI 领队面板）、旅程总结页（含 AI 解读）。
+- 数据库：`database/` 下 V1-V6 已执行，不使用 Flyway。
+- 前端：Vue 3 + TS + Router 5 + Pinia 4 + Element Plus；已有首页、登录、注册、档案页、行前准备页、冒险页（含路线相册、动作萌图与 AI 领队面板）、旅程总结页（含 AI 解读）。
 - 下一步：Sprint 6 流式对话与 Tool Calling（`docs/09-development-roadmap.md`）。
 
 ## AI IDE 执行任务的方式
@@ -78,6 +78,7 @@ powershell -ExecutionPolicy Bypass -File scripts/sprint2-smoke.ps1
 powershell -ExecutionPolicy Bypass -File scripts/sprint3-smoke.ps1
 powershell -ExecutionPolicy Bypass -File scripts/sprint4-smoke.ps1
 powershell -ExecutionPolicy Bypass -File scripts/sprint5-smoke.ps1
+powershell -ExecutionPolicy Bypass -File scripts/journey-gallery-smoke.ps1
 ```
 
 ## Windows 本机注意事项

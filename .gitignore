@@ -28,3 +28,6 @@ Thumbs.db
 .DS_Store
 # Local runtime logs
 .runtime/
+
+# User-supplied source media; web-ready derivatives live under trailmate-web/public
+/pictures/

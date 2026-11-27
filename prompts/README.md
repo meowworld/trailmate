@@ -10,6 +10,8 @@
 | [task-03-adventure-engine.md](task-03-adventure-engine.md) | Sprint 3：冒险引擎 | 已完成（2026-11-27） |
 | [task-04-mission-event-npc.md](task-04-mission-event-npc.md) | Sprint 4：任务、事件与 NPC | 已完成（2026-11-27） |
 | [task-05-spring-ai-foundation.md](task-05-spring-ai-foundation.md) | Sprint 5：Spring AI 基础接入 | 已完成（2026-11-27） |
+| [task-06-route-gallery.md](task-06-route-gallery.md) | 体验补强：路线节点相册与到达点亮 | 已完成（2026-11-27） |
+| [task-07-action-moments.md](task-07-action-moments.md) | 体验补强：非地点动作萌图 | 已完成（2026-11-27） |
 
 ## 使用方式
 

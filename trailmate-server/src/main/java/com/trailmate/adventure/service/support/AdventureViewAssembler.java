@@ -6,6 +6,8 @@ import com.trailmate.adventure.dto.response.AdventureLogResponse;
 import com.trailmate.adventure.dto.response.AdventureViewResponse;
 import com.trailmate.adventure.dto.response.AvailableActionResponse;
 import com.trailmate.adventure.dto.response.JourneyEventResponse;
+import com.trailmate.adventure.dto.response.JourneyRouteNodeResponse;
+import com.trailmate.adventure.dto.response.LocationPhotoResponse;
 import com.trailmate.adventure.dto.response.PlayerStateResponse;
 import com.trailmate.adventure.dto.response.SceneLocationResponse;
 import com.trailmate.adventure.dto.response.SceneSummaryResponse;
@@ -21,6 +23,7 @@ import com.trailmate.adventure.mapper.AdventureLocationMapper;
 import com.trailmate.adventure.mapper.AdventureSceneMapper;
 import com.trailmate.adventure.rule.AdventureRules;
 import com.trailmate.adventure.rule.AdventureStatus;
+import com.trailmate.adventure.rule.JourneyFootprintCalculator;
 import com.trailmate.event.dto.response.MissionProgressResponse;
 import com.trailmate.event.dto.response.NpcResponse;
 import com.trailmate.event.dto.response.TriggeredEventResponse;
@@ -34,6 +37,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -49,6 +53,7 @@ public class AdventureViewAssembler {
     private final AdventureSceneMapper sceneMapper;
     private final AdventureLocationMapper locationMapper;
     private final AdventureLocationLinkMapper linkMapper;
+    private final LocationGalleryAssembler galleryAssembler;
     private final AdventureActionLogMapper actionLogMapper;
     private final HikerProfileMapper hikerProfileMapper;
     private final AdventureEventService eventService;
@@ -59,6 +64,7 @@ public class AdventureViewAssembler {
      * @param sceneMapper        场景 Mapper
      * @param locationMapper     地点 Mapper
      * @param linkMapper         地点连接 Mapper
+     * @param galleryAssembler   地点相册装配器
      * @param actionLogMapper    行动日志 Mapper
      * @param hikerProfileMapper 徒步者档案 Mapper
      * @param eventService       事件与任务只读服务
@@ -66,12 +72,14 @@ public class AdventureViewAssembler {
     public AdventureViewAssembler(AdventureSceneMapper sceneMapper,
                                   AdventureLocationMapper locationMapper,
                                   AdventureLocationLinkMapper linkMapper,
+                                  LocationGalleryAssembler galleryAssembler,
                                   AdventureActionLogMapper actionLogMapper,
                                   HikerProfileMapper hikerProfileMapper,
                                   AdventureEventService eventService) {
         this.sceneMapper = sceneMapper;
         this.locationMapper = locationMapper;
         this.linkMapper = linkMapper;
+        this.galleryAssembler = galleryAssembler;
         this.actionLogMapper = actionLogMapper;
         this.hikerProfileMapper = hikerProfileMapper;
         this.eventService = eventService;
@@ -90,13 +98,18 @@ public class AdventureViewAssembler {
     public AdventureViewResponse assemble(AdventureInstance instance, AdventurePlayerState state) {
         AdventureScene scene = sceneMapper.selectById(instance.getSceneId());
         AdventureLocation current = locationMapper.selectById(instance.getCurrentLocationId());
-        Map<Long, AdventureLocation> locationById = loadSceneLocations(instance.getSceneId()).stream()
+        List<AdventureLocation> sceneLocations = loadSceneLocations(instance.getSceneId());
+        Map<Long, AdventureLocation> locationById = sceneLocations.stream()
                 .collect(Collectors.toMap(AdventureLocation::getId, Function.identity(), (first, second) -> first));
+        Map<Long, List<LocationPhotoResponse>> photosByLocation =
+                galleryAssembler.loadByLocation(sceneLocations);
         AdventureStatus status = AdventureStatus.fromCode(instance.getStatus());
         List<AvailableActionResponse> actions = status != null && status.canAct()
                 ? buildActions(instance, state, current, locationById)
                 : List.of();
         List<AdventureLogResponse> latestLogs = loadLatestLogs(instance, locationById);
+        List<JourneyRouteNodeResponse> routeNodes = buildRouteNodes(
+                instance, sceneLocations, photosByLocation);
         int exploredCount = exploredCount(instance.getId());
         boolean reachedEnd = AdventureStatus.COMPLETED.name().equals(instance.getStatus());
         List<MissionProgressResponse> missions = eventService.missionProgress(
@@ -110,10 +123,14 @@ public class AdventureViewAssembler {
                 instance.getId(),
                 instance.getStatus(),
                 scene == null ? null : SceneSummaryResponse.from(scene),
-                current == null ? null : SceneLocationResponse.from(current),
+                current == null
+                        ? null
+                        : SceneLocationResponse.from(
+                                current, photosByLocation.getOrDefault(current.getId(), List.of())),
                 PlayerStateResponse.from(state),
                 actions,
                 latestLogs,
+                routeNodes,
                 missions,
                 currentNpcs,
                 latestEvents,
@@ -266,6 +283,35 @@ public class AdventureViewAssembler {
                 .map(log -> toLogResponse(log, locationById))
                 .toList();
     }
+
+    /**
+     * 按地点顺序构建路线节点。到达状态来自实例起点与全部行动日志，探索状态仅来自 EXPLORE 日志。
+     */
+    private List<JourneyRouteNodeResponse> buildRouteNodes(
+            AdventureInstance instance,
+            List<AdventureLocation> locations,
+            Map<Long, List<LocationPhotoResponse>> photosByLocation) {
+        List<AdventureActionLog> logs = actionLogMapper.selectList(new LambdaQueryWrapper<AdventureActionLog>()
+                .eq(AdventureActionLog::getInstanceId, instance.getId())
+                .orderByAsc(AdventureActionLog::getId));
+        Long startLocationId = locations.stream()
+                .filter(location -> Boolean.TRUE.equals(location.getIsStart()))
+                .map(AdventureLocation::getId)
+                .findFirst()
+                .orElse(null);
+        Set<Long> visitedIds = JourneyFootprintCalculator.visitedLocationIds(startLocationId, logs);
+        Set<Long> exploredIds = JourneyFootprintCalculator.exploredLocationIds(logs);
+        return locations.stream()
+                .filter(location -> Integer.valueOf(1).equals(location.getStatus()))
+                .map(location -> new JourneyRouteNodeResponse(
+                        SceneLocationResponse.from(
+                                location, photosByLocation.getOrDefault(location.getId(), List.of())),
+                        visitedIds.contains(location.getId()),
+                        Objects.equals(instance.getCurrentLocationId(), location.getId()),
+                        exploredIds.contains(location.getId())))
+                .toList();
+    }
+
 
     /**
      * 将行动日志实体转换为带出发地/目的地名称的 API DTO。

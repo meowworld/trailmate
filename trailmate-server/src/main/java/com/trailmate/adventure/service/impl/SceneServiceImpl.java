@@ -11,6 +11,7 @@ import com.trailmate.adventure.mapper.AdventureLocationMapper;
 import com.trailmate.adventure.mapper.AdventureSceneMapper;
 import com.trailmate.adventure.rule.AdventureRules;
 import com.trailmate.adventure.service.SceneService;
+import com.trailmate.adventure.service.support.LocationGalleryAssembler;
 import com.trailmate.common.api.ErrorCodes;
 import com.trailmate.common.exception.BizException;
 import org.springframework.stereotype.Service;
@@ -22,17 +23,21 @@ public class SceneServiceImpl implements SceneService {
 
     private final AdventureSceneMapper sceneMapper;
     private final AdventureLocationMapper locationMapper;
+    private final LocationGalleryAssembler galleryAssembler;
 
     /**
      * 创建场景查询实现。
      *
      * @param sceneMapper    场景表 Mapper
      * @param locationMapper 地点表 Mapper
+     * @param galleryAssembler 地点相册装配器
      */
     public SceneServiceImpl(AdventureSceneMapper sceneMapper,
-                            AdventureLocationMapper locationMapper) {
+                            AdventureLocationMapper locationMapper,
+                            LocationGalleryAssembler galleryAssembler) {
         this.sceneMapper = sceneMapper;
         this.locationMapper = locationMapper;
+        this.galleryAssembler = galleryAssembler;
     }
 
     /**
@@ -59,17 +64,16 @@ public class SceneServiceImpl implements SceneService {
         if (scene == null) {
             throw new BizException(ErrorCodes.NOT_FOUND, "场景不存在或未开放");
         }
-        List<SceneLocationResponse> locations = locationMapper.selectList(new LambdaQueryWrapper<AdventureLocation>()
+        List<AdventureLocation> locationEntities = locationMapper.selectList(new LambdaQueryWrapper<AdventureLocation>()
                         .eq(AdventureLocation::getSceneId, scene.getId())
                         .eq(AdventureLocation::getStatus, 1)
-                        .orderByAsc(AdventureLocation::getSortOrder))
-                .stream()
-                .map(SceneLocationResponse::from)
-                .toList();
+                        .orderByAsc(AdventureLocation::getSortOrder));
+        List<SceneLocationResponse> locations = galleryAssembler.toResponses(locationEntities);
         return new SceneDetailResponse(
                 SceneSummaryResponse.from(scene),
                 locations,
                 AdventureRules.SAFETY_TIP
         );
     }
+
 }

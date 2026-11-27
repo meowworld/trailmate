@@ -17,6 +17,7 @@ public record AdventureViewResponse(
         PlayerStateResponse playerState,
         List<AvailableActionResponse> availableActions,
         List<AdventureLogResponse> latestLogs,
+        List<JourneyRouteNodeResponse> routeNodes,
         List<MissionProgressResponse> missions,
         List<NpcResponse> currentNpcs,
         List<JourneyEventResponse> latestEvents,

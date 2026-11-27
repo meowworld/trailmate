@@ -34,7 +34,7 @@ ai 模块 ── OpenAI-compatible API / 其他模型供应商
 | com.trailmate.hiker | 已实现 | 档案查询、创建、更新 |
 | com.trailmate.config / handler | 已实现 | 启动类、SaToken 拦截、OpenAPI、全局异常 |
 | com.trailmate.gear | 已实现 | 装备目录、准备清单、必需项检查 |
-| com.trailmate.adventure | 已实现 | 场景、开始旅程、行动结算、日志、暂停/继续/结束 |
+| com.trailmate.adventure | 已实现 | 场景、路线相册、开始旅程、行动结算、日志、暂停/继续/结束 |
 | com.trailmate.event | 已实现 | 任务进度、地点事件、NPC 静态资料 |
 | com.trailmate.ai | 已实现 | AI 状态、领队问答、装备建议、旅程解读与降级；只读上下文，不写状态 |
 
@@ -80,6 +80,7 @@ trailmate/
 - `com.trailmate.hiker`：徒步者档案。
 - `com.trailmate.gear`：装备定义、用户装备准备、旅程物资库存。
 - `com.trailmate.adventure`：旅程实例、玩家状态、行动规则和存档。
+- 路线相册：图片元数据存 `adventure_location_photo`；`visited/current/explored` 由 Java 根据实例与行动日志计算后随旅程视图返回，浏览器不自行推断。
 - `com.trailmate.event`：任务进度、地点一次性事件、NPC 静态资料；adventure → event 单向依赖。
 - `com.trailmate.ai`：AI 可用性、领队问答、装备建议、旅程解读与降级；只读上下文，不写游戏状态（Sprint 5 基础版）。
 - `TrailMateApplication`：启动类，负责装配与 Mapper 扫描。

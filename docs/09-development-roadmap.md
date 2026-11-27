@@ -13,6 +13,8 @@
 | Sprint 3 | 冒险引擎 | 场景/地点、旅程实例、行动结算、暂停/结束 | 已完成 |
 | Sprint 4 | 任务、事件与 NPC | 主线任务、条件事件、NPC 资料、旅程总结 | 已完成 |
 | Sprint 5 | Spring AI 基础 | ChatClient、AI 领队、结构化输出、降级 | 已完成 |
+| 体验补强 | 路线相册 | 节点照片、路线地图、到达点亮、动图 | 已完成 |
+| 体验补强 | 动作萌图 | 非移动动作弹窗、确认执行、本地同人图 | 已完成 |
 | Sprint 6 | 流式与 Tool Calling | SSE、只读工具、权限与参数校验 | 计划中 |
 | Sprint 7 | Memory 与 RAG | 对话记忆、Advisor、知识库检索 | 计划中 |
 | Sprint 8 | 体验、安全与可观测 | 移动端、成就、性能、安全上线检查 | 计划中 |
@@ -228,6 +230,53 @@ powershell -ExecutionPolicy Bypass -File scripts/sprint1-smoke.ps1
 - 真实模型质量评估（需接入真实 Key 后单独进行）。
 
 详细任务卡：[prompts/task-05-spring-ai-foundation.md](../prompts/task-05-spring-ai-foundation.md)
+
+## 6.1 体验补强：路线节点相册（已完成）
+
+### 目标
+
+提升“前往冒险”流程的视觉反馈：沿途 7 个地点各配置 2–3 张本地参考图，用户走到节点后由服务端存档自动点亮并解锁相册。
+
+### 交付
+
+- V6 `adventure_location_photo`：海子沟 7 节点 20 张 WebP，其中 10 张有 MP4 动图。
+- 后端 `routeNodes`：返回 `visited/current/explored`；使用 `JourneyFootprintCalculator` 从起点与行动日志计算足迹。
+- 前端桌面三栏：左侧 `JourneyRouteMap` 纵向路线，中央 `LocationGallery` 大图相册，右侧状态与行动；节点选择与图片查看联动，支持上一张/下一张与动图播放。
+- 总结页足迹显示每个地点的相册缩略图。
+
+### 验收结果
+
+- [x] V6 已执行，地点相册记录 20 条。
+- [x] 足迹计算单测 3 项通过。
+- [x] `mvn test`、`npm.cmd run build` 通过。
+- [x] `scripts/journey-gallery-smoke.ps1` 7 项通过（`JOURNEY_GALLERY_SMOKE_OK`）。
+- [x] Playwright：左侧路线 7 节点、中央回看起点、右侧 7 个行动按钮、左右切图、MP4 播放，0 console error。
+- [x] Sprint 4 主链路冒烟在 V6 后端回归通过。
+
+详细任务卡：[prompts/task-06-route-gallery.md](../prompts/task-06-route-gallery.md)
+
+## 6.2 体验补强：非地点动作萌图（已完成）
+
+### 目标
+
+让休息、饮水、进食、探索、观察不再只是普通按钮，而是带二次元萌图和身心调节文案的游戏反馈；移动继续使用路线与地点相册联动。
+
+### 交付
+
+- `pictures/纲手` 中 5 个动作展示资源转换为 `public/actions/tsunade/*.webp`。
+- `src/data/actionMoments.ts`：REST/DRINK/EAT/EXPLORE/OBSERVE 映射，MOVE 保持为空。
+- 右侧栏顶部为地点/动作选择，当前位置/体力卡置底；非移动动作默认隐藏萌图，点击后弹窗展示并由用户确认执行。
+- 排除雏田、无法确认角色及无关主角色素材；页面标注本地同人参考。
+
+### 验收结果
+
+- [x] 5 个非移动动作有图片与文案映射，移动动作不替换地点相册。
+- [x] 右侧无常驻萌图卡；地点/动作选择位于当前位置/体力卡上方。
+- [x] 点击原地休息弹出“元气伸展”，确认后体力由 80 增至 95，证明仍由服务端规则结算。
+- [x] `npm.cmd run build` 与 Vitest 映射/资源测试通过。
+- [x] Playwright 验证 5 个动作缩略图、隐藏式弹窗、确认前状态不变与确认后休息结算，0 console error。
+
+详细任务卡：[prompts/task-07-action-moments.md](../prompts/task-07-action-moments.md)
 
 ## 7. Sprint 6：流式对话与 Tool Calling
 

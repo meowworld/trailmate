@@ -139,6 +139,8 @@ src/
 ├── api/          http.ts、auth.ts、hiker.ts、system.ts、adventure.ts、ai.ts
 ├── assets/       main.css
 ├── components/
+│   └── adventure/ JourneyRouteMap.vue、LocationGallery.vue
+├── data/         actionMoments.ts（仅前端动作展示映射）
 ├── router/       index.ts（含守卫）
 ├── stores/       auth.ts
 ├── views/
@@ -160,6 +162,10 @@ src/
 - Pinia `auth` store 管理 token/user/初始化；刷新时 `ensureUser` 恢复会话。
 - 路由守卫：`requiresAuth` 未登录跳登录并带 `redirect`；已登录访问登录/注册跳档案。
 - 服务器返回的旅程状态是权威数据，前端不自行提交最终数值。
+- 路线节点状态只消费服务端 `routeNodes`；相册是否解锁必须使用 `visited/current`，不能根据地点排序自行推断。
+- 本地静态图片/动图放在 `public/scenes/<scene>/` 并使用稳定英文文件名；数据库保存以 `/` 开头的 Web 路径。
+- 导入照片统一标注“游戏意境参考”，不得把其他地区素材描述为目标地点实景。
+- 非移动动作萌图默认隐藏，点击动作后在弹窗中展示；图片只影响展示，不得据此计算或覆盖服务端体力、时间、物资，MOVE 不使用角色动作图。
 - Element Plus 当前全量注册；新增组件优先按需评估，逐步优化包体积。
 - 表单校验规则必须与后端 DTO 保持一致。
 
@@ -168,7 +174,7 @@ src/
 - 使用 SLF4J，不 `System.out`。
 - 业务异常记录必要上下文，但不记录敏感字段。
 - 登录日志落库；AI 调用日志落 `ai_call_log`（仅元数据，不含对话原文与密钥）。
-- AI 请求/响应排查使用 Spring AI 内置的 `spring.ai.chat.client.observations.log-prompt` 与 `log-completion`；开启后会输出 Prompt/Completion 内容，生产环境默认关闭或实施脱敏与受控访问。
+- AI 请求/响应排查使用 Spring AI 内置 `SimpleLoggerAdvisor`，并仅在本地将 `org.springframework.ai` 设为 `DEBUG`；开启后会输出 Prompt/Completion 内容，生产环境默认关闭或实施脱敏与受控访问。
 - 健康检查 `/api/system/health` 返回应用与数据库状态。
 - 关键行动结算记录 `request_id`、版本前后值，便于复盘。
 
@@ -194,6 +200,7 @@ npm.cmd run build
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/sprint1-smoke.ps1
+powershell -ExecutionPolicy Bypass -File scripts/journey-gallery-smoke.ps1
 ```
 
 要求：每个任务完成后运行相关构建与测试；无法运行时说明原因，不伪造结果。

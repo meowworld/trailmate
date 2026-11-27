@@ -1,0 +1,30 @@
+# Java / Maven
+target/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Node / 前端
+node_modules/
+dist/
+dist-ssr/
+coverage/
+*.local
+
+# 环境与密钥
+.env
+.env.*
+application-local.yml
+
+# 日志与系统文件
+logs/
+*.log
+Thumbs.db
+.DS_Store
+# Local runtime logs
+.runtime/

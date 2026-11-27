@@ -1,0 +1,59 @@
+package com.trailmate.handler;
+
+import cn.dev33.satoken.exception.NotLoginException;
+import com.trailmate.common.api.ErrorCodes;
+import com.trailmate.common.api.Result;
+import com.trailmate.common.exception.BizException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import java.util.stream.Collectors;
+
+/**
+ * 全局异常处理：保持稳定的错误响应结构。
+ */
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    @ExceptionHandler(BizException.class)
+    public Result<Void> handleBizException(BizException ex) {
+        return Result.fail(ex.getCode(), ex.getMessage());
+    }
+
+    @ExceptionHandler(NotLoginException.class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    public Result<Void> handleNotLoginException(NotLoginException ex) {
+        return Result.fail(ErrorCodes.UNAUTHORIZED, "未登录或登录已过期");
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Result<Void> handleValidationException(MethodArgumentNotValidException ex) {
+        String message = ex.getBindingResult().getFieldErrors().stream()
+                .map(error -> error.getField() + ": " + error.getDefaultMessage())
+                .collect(Collectors.joining("; "));
+        return Result.fail(ErrorCodes.BAD_REQUEST, message);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Result<Void> handleUnreadableMessage(HttpMessageNotReadableException ex) {
+        log.warn("请求体解析失败：{}", ex.getMessage());
+        return Result.fail(ErrorCodes.BAD_REQUEST, "请求参数格式不正确");
+    }
+
+    @ExceptionHandler(Exception.class)
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+    public Result<Void> handleException(Exception ex) {
+        log.error("未处理异常", ex);
+        return Result.fail(ErrorCodes.INTERNAL_ERROR, "系统繁忙，请稍后重试");
+    }
+}

@@ -1,0 +1,61 @@
+server:
+  # 本机 Windows 保留端口范围 8071-8270，8080 无法绑定，统一使用 18080。
+  port: 18080
+
+spring:
+  application:
+    name: trailmate
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: "${TRAILMATE_DB_URL:jdbc:mysql://127.0.0.1:3306/trailmate?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}"
+    username: "${TRAILMATE_DB_USERNAME:root}"
+    password: "${TRAILMATE_DB_PASSWORD:}"
+  ai:
+    chat:
+      client:
+        observations:
+          # Spring AI 内置观测日志：仅在模型实际调用时输出 Prompt/Completion 内容。
+          log-prompt: true
+          log-completion: true
+    openai:
+      # DeepSeek（OpenAI-compatible）：默认使用 deepseek-chat；未设置 AI_API_KEY 时降级为 trailmate-ai-inactive 并禁用 AI 能力。
+      api-key: ${AI_API_KEY:trailmate-ai-inactive}
+      base-url: ${AI_BASE_URL:https://api.deepseek.com}
+      chat:
+        options:
+          model: ${AI_MODEL:deepseek-chat}
+          temperature: 0.7
+
+trailmate:
+  ai:
+    timeout-seconds: 15
+    max-context-logs: 5
+
+mybatis-plus:
+  mapper-locations: "classpath*:mapper/**/*.xml"
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+sa-token:
+  token-name: Authorization
+  token-prefix: Bearer
+  timeout: 604800
+  active-timeout: -1
+  is-concurrent: true
+  is-share: false
+  token-style: uuid
+  is-log: false
+
+logging:
+  level:
+    com.trailmate: info

@@ -27,6 +27,13 @@ com.trailmate.<module>
 - DTO、Command、Query、Entity 分离；Entity 不作为 API 响应。
 - 不要求每个模块一开始创建全部目录，按功能增加。
 
+### 1.1 方法注释
+
+- Java Controller、Service、规则方法、上下文加载和 DTO 映射方法使用 Javadoc，说明职责、关键规则、参数、返回值及必要副作用。
+- TypeScript API、Store、路由守卫和 Vue 页面函数使用 JSDoc，说明请求契约、状态变化、失败处理及用户可见结果。
+- 注释解释“为什么”和业务边界，不复述代码逐行行为；纯 record、实体 getter/setter 等无业务语义的访问器不批量添加模板注释。
+- 涉及事务、幂等、乐观锁、权限、AI 降级、安全提示和敏感数据的方法，必须在注释中写明约束。
+
 ## 2. API 规范
 
 - URL 使用资源语义：`/api/hikers/profile`、`/api/adventures/{id}/actions`。

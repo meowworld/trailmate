@@ -18,12 +18,19 @@ public class SceneController {
 
     private final SceneService sceneService;
 
+    /**
+     * 创建场景接口控制器。
+     *
+     * @param sceneService 场景查询服务
+     */
     public SceneController(SceneService sceneService) {
         this.sceneService = sceneService;
     }
 
     /**
      * 开放场景列表（需登录）：仅返回状态为开放的场景摘要。
+     *
+     * @return 当前可进入的场景列表
      */
     @GetMapping
     public Result<SceneListResponse> list() {
@@ -33,6 +40,9 @@ public class SceneController {
     /**
      * 场景详情（需登录）：返回地点串线、起终点与行前安全提示。
      * 场景不存在或未开放时返回业务码 404。
+     *
+     * @param code 稳定场景编码
+     * @return 场景详情与地点列表
      */
     @GetMapping("/{code}")
     public Result<SceneDetailResponse> detail(@PathVariable String code) {

@@ -82,17 +82,37 @@ const energyPercent = computed(() => {
 const energyColor = computed(() => (energyPercent.value > 40 ? '#3f7d5f' : '#c27c3a'))
 const timeText = computed(() => formatMinutes(adventure.value?.playerState.timeRemainingMin ?? 0))
 
+/**
+ * 将剩余分钟格式化为中文小时/分钟文本。
+ *
+ * @param total 总分钟数
+ * @returns 面向用户的时间文本
+ */
 function formatMinutes(total: number) {
   const hours = Math.floor(total / 60)
   const minutes = total % 60
   return hours > 0 ? `${hours} 小时 ${minutes} 分` : `${minutes} 分钟`
 }
 
+/**
+ * 为状态增量添加正负号和可选单位。
+ *
+ * @param value 增量值
+ * @param unit 可选单位
+ * @returns 带符号的展示文本
+ */
 function formatDelta(value: number, unit = '') {
   if (value === 0) return `0${unit}`
   return `${value > 0 ? '+' : ''}${value}${unit}`
 }
 
+/**
+ * 生成一次行动的幂等请求 ID。
+ *
+ * 优先使用浏览器加密随机 UUID；旧浏览器回退到时间戳与随机数组合。
+ *
+ * @returns 请求幂等标识
+ */
 function newRequestId() {
   return (
     globalThis.crypto?.randomUUID?.() ??
@@ -100,6 +120,11 @@ function newRequestId() {
   )
 }
 
+/**
+ * 加载路由指定的旅程，或在无实例参数时恢复当前活动旅程。
+ *
+ * 无活动旅程时加载场景介绍；访问异常时回退到冒险入口介绍，避免白屏。
+ */
 async function load() {
   loading.value = true
   adventure.value = null
@@ -124,6 +149,9 @@ async function load() {
   }
 }
 
+/**
+ * 加载冒险场景介绍与地点列表，已加载时不重复请求。
+ */
 async function loadScene() {
   if (scene.value) return
   try {
@@ -133,6 +161,11 @@ async function loadScene() {
   }
 }
 
+/**
+ * 静默刷新当前旅程。
+ *
+ * 操作失败时保留现有页面内容，通常用于版本冲突或网络错误后的状态重同步。
+ */
 async function refresh() {
   if (!adventure.value) return
   try {
@@ -142,6 +175,11 @@ async function refresh() {
   }
 }
 
+/**
+ * 开始海子沟旅程并跳转到服务端返回的实例地址。
+ *
+ * 后端对同一用户同一场景的活动旅程保持幂等，可能直接返回已存在实例。
+ */
 async function start() {
   if (starting.value) return
   starting.value = true
@@ -157,6 +195,13 @@ async function start() {
   }
 }
 
+/**
+ * 提交服务端下发的行动，并使用响应中的权威旅程状态替换当前页面。
+ *
+ * 客户端携带随机幂等键和当前状态版本，不提交任何最终体力、时间或物资值。
+ *
+ * @param action 服务端允许执行的行动
+ */
 async function runAction(action: AvailableAction) {
   if (!adventure.value || actionLoading.value) return
   actionLoading.value = true
@@ -183,6 +228,9 @@ async function runAction(action: AvailableAction) {
   }
 }
 
+/**
+ * 在暂停和继续之间切换旅程生命周期。
+ */
 async function togglePause() {
   if (!adventure.value || lifecycleLoading.value) return
   const wasPaused = isPaused.value
@@ -200,6 +248,11 @@ async function togglePause() {
   }
 }
 
+/**
+ * 经用户确认后安全结束旅程。
+ *
+ * 取消确认框不会触发后端请求；结束失败时重新拉取服务端状态。
+ */
 async function finish() {
   if (!adventure.value || lifecycleLoading.value) return
   try {
@@ -223,6 +276,12 @@ async function finish() {
   }
 }
 
+/**
+ * 生成行动按钮上的耗时和体力提示。
+ *
+ * @param action 可用行动
+ * @returns 以中点分隔的简短提示；无可展示信息时返回空字符串
+ */
 function actionHint(action: AvailableAction) {
   const parts: string[] = []
   if (action.durationMin) parts.push(`耗时 ${action.durationMin} 分`)
@@ -230,6 +289,12 @@ function actionHint(action: AvailableAction) {
   return parts.join(' · ')
 }
 
+/**
+ * 将行动日志中的资源增量转换为可展示的多个文本片段。
+ *
+ * @param log 行动日志
+ * @returns 体力、时间及非零饮水/食物增量
+ */
 function logDeltas(log: AdventureLog) {
   const parts = [`体力 ${formatDelta(log.energyDelta)}`, `时间 ${formatDelta(log.timeDelta)} 分`]
   if (log.waterDelta !== 0) parts.push(`饮水 ${formatDelta(log.waterDelta)}`)
@@ -237,6 +302,9 @@ function logDeltas(log: AdventureLog) {
   return parts
 }
 
+/**
+ * 读取 AI 可用性；失败时保持主旅程功能可用。
+ */
 async function loadAiStatus() {
   try {
     aiStatus.value = await fetchAiStatus()
@@ -245,6 +313,11 @@ async function loadAiStatus() {
   }
 }
 
+/**
+ * 向 AI 领队发送当前输入并展示服务端回复。
+ *
+ * 问题为空或已有请求进行中时不会重复提交；成功后清空输入框。
+ */
 async function askLeader() {
   const message = chatMessage.value.trim()
   if (!message || chatLoading.value) return
@@ -259,6 +332,9 @@ async function askLeader() {
   }
 }
 
+/**
+ * 请求装备建议并展示模型建议或规则降级结果。
+ */
 async function loadGearAdvice() {
   if (gearLoading.value) return
   gearLoading.value = true

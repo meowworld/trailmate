@@ -22,12 +22,19 @@ public class HikerProfileController {
 
     private final HikerProfileService hikerProfileService;
 
+    /**
+     * 创建徒步者档案接口控制器。
+     *
+     * @param hikerProfileService 档案业务服务
+     */
     public HikerProfileController(HikerProfileService hikerProfileService) {
         this.hikerProfileService = hikerProfileService;
     }
 
     /**
      * 查询当前用户档案（需登录）：尚未建档时 data 为 null，便于前端判断首次建档。
+     *
+     * @return 当前登录用户档案；未建档时数据为 {@code null}
      */
     @GetMapping("/profile")
     public Result<HikerProfileResponse> getProfile() {
@@ -37,6 +44,9 @@ public class HikerProfileController {
     /**
      * 创建当前用户档案（需登录）：创建后 profileCompleted=true。
      * 档案已存在时返回业务码 409。
+     *
+     * @param request 已通过枚举与字段校验的档案资料
+     * @return 新建后的档案
      */
     @PostMapping("/profile")
     public Result<HikerProfileResponse> createProfile(@Valid @RequestBody SaveHikerProfileRequest request) {
@@ -45,6 +55,9 @@ public class HikerProfileController {
 
     /**
      * 更新当前用户档案（需登录）：档案不存在时返回业务码 404。
+     *
+     * @param request 已通过枚举与字段校验的档案资料
+     * @return 更新后的档案
      */
     @PutMapping("/profile")
     public Result<HikerProfileResponse> updateProfile(@Valid @RequestBody SaveHikerProfileRequest request) {

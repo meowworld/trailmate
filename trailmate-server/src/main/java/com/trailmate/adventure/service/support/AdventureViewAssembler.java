@@ -53,6 +53,16 @@ public class AdventureViewAssembler {
     private final HikerProfileMapper hikerProfileMapper;
     private final AdventureEventService eventService;
 
+    /**
+     * 创建旅程视图装配器。
+     *
+     * @param sceneMapper        场景 Mapper
+     * @param locationMapper     地点 Mapper
+     * @param linkMapper         地点连接 Mapper
+     * @param actionLogMapper    行动日志 Mapper
+     * @param hikerProfileMapper 徒步者档案 Mapper
+     * @param eventService       事件与任务只读服务
+     */
     public AdventureViewAssembler(AdventureSceneMapper sceneMapper,
                                   AdventureLocationMapper locationMapper,
                                   AdventureLocationLinkMapper linkMapper,
@@ -69,6 +79,13 @@ public class AdventureViewAssembler {
 
     /**
      * 组装完整旅程视图；非 ACTIVE 状态不返回可用行动。
+     *
+     * <p>本方法只读取持久化数据。可用行动由当前地点连接、库存和已探索日志动态计算，
+     * 并补齐任务、NPC、最近事件和最近日志，确保前端不需要复制游戏规则。</p>
+     *
+     * @param instance 旅程实例
+     * @param state    对应的玩家状态
+     * @return 完整 API 旅程视图
      */
     public AdventureViewResponse assemble(AdventureInstance instance, AdventurePlayerState state) {
         AdventureScene scene = sceneMapper.selectById(instance.getSceneId());
@@ -110,6 +127,10 @@ public class AdventureViewAssembler {
 
     /**
      * 把事件包数据转换为带地点名称的视图，供旅程视图与总结复用。
+     *
+     * @param sceneId 场景主键
+     * @param events  已触发事件列表
+     * @return 带地点名称的事件视图
      */
     public List<JourneyEventResponse> assembleEvents(Long sceneId, List<TriggeredEventResponse> events) {
         if (events == null || events.isEmpty()) {
@@ -122,6 +143,11 @@ public class AdventureViewAssembler {
 
     /**
      * 分页查询行动日志（倒序），地点名称由场景内地点映射补齐。
+     *
+     * @param instance 已校验归属的旅程实例
+     * @param page     已修正的页码
+     * @param pageSize 已限制的页大小
+     * @return 行动日志分页结果
      */
     public AdventureLogPageResponse pageLogs(AdventureInstance instance, int page, int pageSize) {
         long total = actionLogMapper.selectCount(new LambdaQueryWrapper<AdventureActionLog>()
@@ -139,6 +165,12 @@ public class AdventureViewAssembler {
         return new AdventureLogPageResponse(items, total, page, pageSize);
     }
 
+    /**
+     * 根据当前地点、玩家库存和体能生成服务端权威的可用行动列表。
+     *
+     * <p>移动选项只包含启用地点之间的启用连接；饮水/进食仅在库存大于零时出现；
+     * 探索只对本次旅程尚未探索的当前地点开放。</p>
+     */
     private List<AvailableActionResponse> buildActions(AdventureInstance instance,
                                                        AdventurePlayerState state,
                                                        AdventureLocation current,
@@ -183,6 +215,9 @@ public class AdventureViewAssembler {
         return actions;
     }
 
+    /**
+     * 判断指定地点在本次旅程中是否已有探索记录。
+     */
     private boolean explored(Long instanceId, Long locationId) {
         return actionLogMapper.selectCount(new LambdaQueryWrapper<AdventureActionLog>()
                 .eq(AdventureActionLog::getInstanceId, instanceId)
@@ -190,6 +225,9 @@ public class AdventureViewAssembler {
                 .eq(AdventureActionLog::getFromLocationId, locationId)) > 0;
     }
 
+    /**
+     * 统计本次旅程探索过的不同地点数量，用于任务进度计算。
+     */
     private int exploredCount(Long instanceId) {
         List<AdventureActionLog> logs = actionLogMapper.selectList(new LambdaQueryWrapper<AdventureActionLog>()
                 .eq(AdventureActionLog::getInstanceId, instanceId)
@@ -202,6 +240,9 @@ public class AdventureViewAssembler {
                 .count();
     }
 
+    /**
+     * 批量把事件 DTO 映射为带地点名称的旅程视图。
+     */
     private List<JourneyEventResponse> toEventViews(List<TriggeredEventResponse> events,
                                                     Map<Long, AdventureLocation> locationById) {
         if (events == null || events.isEmpty()) {
@@ -212,6 +253,9 @@ public class AdventureViewAssembler {
                 .toList();
     }
 
+    /**
+     * 读取旅程最近固定数量的行动日志，避免主视图随历史记录无限增长。
+     */
     private List<AdventureLogResponse> loadLatestLogs(AdventureInstance instance,
                                                       Map<Long, AdventureLocation> locationById) {
         List<AdventureActionLog> logs = actionLogMapper.selectList(new LambdaQueryWrapper<AdventureActionLog>()
@@ -223,6 +267,9 @@ public class AdventureViewAssembler {
                 .toList();
     }
 
+    /**
+     * 将行动日志实体转换为带出发地/目的地名称的 API DTO。
+     */
     private AdventureLogResponse toLogResponse(AdventureActionLog log, Map<Long, AdventureLocation> locationById) {
         return new AdventureLogResponse(
                 log.getId(),
@@ -238,6 +285,9 @@ public class AdventureViewAssembler {
         );
     }
 
+    /**
+     * 安全查询地点名称；空地点或已删除地点返回 {@code null}。
+     */
     private String locationName(Long locationId, Map<Long, AdventureLocation> locationById) {
         if (locationId == null) {
             return null;
@@ -246,6 +296,9 @@ public class AdventureViewAssembler {
         return location == null ? null : location.getName();
     }
 
+    /**
+     * 根据旅程状态和当前地点生成展示叙事，终态叙事始终包含安全返程提示。
+     */
     private String buildNarrative(AdventureInstance instance, AdventureStatus status, AdventureLocation current) {
         if (status == AdventureStatus.COMPLETED) {
             return "你已抵达旅程终点「" + safeName(current) + "」。完成体验后请按原路安全返程。";
@@ -260,16 +313,25 @@ public class AdventureViewAssembler {
         return current == null ? "旅程已创建。" : "你正在「" + current.getName() + "」。";
     }
 
+    /**
+     * 为可能缺失的终点地点提供安全兜底名称。
+     */
     private String safeName(AdventureLocation location) {
         return location == null ? "终点" : location.getName();
     }
 
+    /**
+     * 加载场景全部地点，并用于一次性构建地点名称映射。
+     */
     private List<AdventureLocation> loadSceneLocations(Long sceneId) {
         return locationMapper.selectList(new LambdaQueryWrapper<AdventureLocation>()
                 .eq(AdventureLocation::getSceneId, sceneId)
                 .orderByAsc(AdventureLocation::getSortOrder));
     }
 
+    /**
+     * 读取用户体能枚举；档案缺失或历史脏值统一回退为中等体能。
+     */
     private FitnessLevel resolveFitness(Long userId) {
         HikerProfile profile = hikerProfileMapper.selectOne(new LambdaQueryWrapper<HikerProfile>()
                 .eq(HikerProfile::getUserId, userId));

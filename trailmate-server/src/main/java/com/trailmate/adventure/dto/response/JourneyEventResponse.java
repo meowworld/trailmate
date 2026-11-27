@@ -20,6 +20,13 @@ public record JourneyEventResponse(
         LocalDateTime triggeredAt
 ) {
 
+    /**
+     * 将事件服务 DTO 补齐地点名称后转换为旅程事件视图。
+     *
+     * @param event        已触发事件
+     * @param locationName 事件地点名称，可为 {@code null}
+     * @return 旅程事件响应
+     */
     public static JourneyEventResponse from(TriggeredEventResponse event, String locationName) {
         return new JourneyEventResponse(
                 event.recordId(),

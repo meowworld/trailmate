@@ -20,10 +20,21 @@ public class AiCallLogServiceImpl implements AiCallLogService {
 
     private final AiCallLogMapper aiCallLogMapper;
 
+    /**
+     * 创建 AI 调用日志服务。
+     *
+     * @param aiCallLogMapper 调用日志 Mapper
+     */
     public AiCallLogServiceImpl(AiCallLogMapper aiCallLogMapper) {
         this.aiCallLogMapper = aiCallLogMapper;
     }
 
+    /**
+     * 将一次 AI 调用摘要追加到数据库。
+     *
+     * <p>日志写入是旁路能力，任何数据库异常都只记录告警，不能反过来阻断用户请求。
+     * 错误摘要会被截断，且调用方不得传入 Prompt/Completion 原文。</p>
+     */
     @Override
     public void record(Long userId,
                        Long instanceId,
@@ -55,6 +66,9 @@ public class AiCallLogServiceImpl implements AiCallLogService {
         }
     }
 
+    /**
+     * 去掉错误摘要首尾空白并限制数据库字段长度。
+     */
     private String truncate(String value) {
         if (value == null) {
             return null;

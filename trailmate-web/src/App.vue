@@ -13,6 +13,13 @@ onMounted(() => {
   auth.ensureUser()
 })
 
+/**
+ * 处理账户下拉菜单命令。
+ *
+ * 退出登录后若当前页面需要认证，则回到公开首页，避免停留在失效的受保护路由。
+ *
+ * @param command 下拉菜单命令名
+ */
 async function handleCommand(command: string) {
   if (command === 'profile') {
     await router.push('/profile')

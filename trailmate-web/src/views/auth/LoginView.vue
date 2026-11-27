@@ -20,7 +20,14 @@ const rules: FormRules = {
   password: [{ required: true, message: '请输入密码', trigger: 'blur' }],
 }
 
-/** 只接受站内路径，避免开放重定向 */
+/**
+ * 解析登录后的回跳地址。
+ *
+ * 只接受以单个 `/` 开头的站内路径，拒绝协议地址和 `//` 开头的外部地址，
+ * 防止登录参数被利用为开放重定向。
+ *
+ * @returns 安全的站内路径；无有效参数时返回档案页
+ */
 function resolveRedirect(): string {
   const target = route.query.redirect
   return typeof target === 'string' && target.startsWith('/') && !target.startsWith('//')
@@ -28,6 +35,9 @@ function resolveRedirect(): string {
     : '/profile'
 }
 
+/**
+ * 校验表单、登录并跳转到安全的站内回跳地址。
+ */
 async function submit() {
   if (!formRef.value) {
     return

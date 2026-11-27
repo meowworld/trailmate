@@ -6,6 +6,11 @@ import EcosystemIcon from './icons/IconEcosystem.vue'
 import CommunityIcon from './icons/IconCommunity.vue'
 import SupportIcon from './icons/IconSupport.vue'
 
+/**
+ * 请求本地 Vite 开发服务器在编辑器中打开 README。
+ *
+ * 该能力只在开发环境可用，不参与生产构建。
+ */
 const openReadmeInEditor = () => fetch('/__open-in-editor?file=README.md')
 </script>
 

@@ -19,6 +19,11 @@ public class SaTokenConfig implements WebMvcConfigurer {
             "/api/system/health"
     };
 
+    /**
+     * 注册 SaToken 登录拦截器：除公开 API 外，所有 {@code /api/**} 请求必须先登录。
+     *
+     * @param registry Spring MVC 拦截器注册表
+     */
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(new SaInterceptor(handle -> SaRouter

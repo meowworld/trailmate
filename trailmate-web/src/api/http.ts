@@ -15,6 +15,12 @@ const http = axios.create({
   timeout: 10000,
 })
 
+/**
+ * 为每次后端请求附加本地保存的 SaToken。
+ *
+ * @param config Axios 请求配置
+ * @returns 已补充 Authorization 头的请求配置
+ */
 http.interceptors.request.use((config) => {
   const token = localStorage.getItem(TOKEN_KEY)
   if (token) {
@@ -23,7 +29,14 @@ http.interceptors.request.use((config) => {
   return config
 })
 
-/** 解包统一响应，code 非 0 时抛出业务错误 */
+/**
+ * 解包后端 `Result<T>`。
+ *
+ * 业务错误统一在这里转换为 `Error`，页面只需处理可展示的异常消息。
+ *
+ * @param request Axios 请求 Promise
+ * @returns 成功响应中的业务数据
+ */
 export async function unwrapApi<T>(request: Promise<{ data: ApiResult<T> }>): Promise<T> {
   const { data } = await request
   if (data.code !== 0) {

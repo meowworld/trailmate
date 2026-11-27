@@ -15,6 +15,12 @@ public record SceneLocationResponse(
         boolean end
 ) {
 
+    /**
+     * 将地点实体转换为 API 摘要。
+     *
+     * @param location 地点实体
+     * @return 地点响应
+     */
     public static SceneLocationResponse from(AdventureLocation location) {
         return new SceneLocationResponse(
                 location.getId(),

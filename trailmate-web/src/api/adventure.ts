@@ -169,33 +169,76 @@ export interface ActionPayload {
   expectedVersion: number
 }
 
+/**
+ * 查询所有开放场景。
+ *
+ * @returns 场景摘要列表
+ */
 export function fetchScenes(): Promise<SceneList> {
   return unwrapApi(http.get<ApiResult<SceneList>>('/scenes'))
 }
 
+/**
+ * 按编码查询场景详情与地点列表。
+ *
+ * @param code 场景编码
+ * @returns 场景详情及安全提示
+ */
 export function fetchSceneDetail(code: string): Promise<SceneDetail> {
   return unwrapApi(http.get<ApiResult<SceneDetail>>(`/scenes/${code}`))
 }
 
-/** 开始旅程；已有活动实例时后端幂等返回 */
+/**
+ * 开始一段旅程；同一场景已有活动实例时后端幂等返回原实例。
+ *
+ * @param sceneCode 目标场景编码
+ * @param requestId 可选的请求幂等标识
+ * @returns 服务端权威旅程视图
+ */
 export function startAdventure(sceneCode: string, requestId?: string): Promise<AdventureView> {
   return unwrapApi(http.post<ApiResult<AdventureView>>('/adventures', { sceneCode, requestId }))
 }
 
-/** 当前活动旅程；无进行中/暂停中旅程时返回 null */
+/**
+ * 查询当前用户最近的活动旅程。
+ *
+ * @returns ACTIVE/PAUSED 旅程；不存在时返回 `null`
+ */
 export function fetchActiveAdventure(): Promise<AdventureView | null> {
   return unwrapApi(http.get<ApiResult<AdventureView | null>>('/adventures/active'))
 }
 
+/**
+ * 查询指定旅程的完整服务端状态。
+ *
+ * @param instanceId 旅程实例主键
+ * @returns 旅程视图
+ */
 export function fetchAdventure(instanceId: number): Promise<AdventureView> {
   return unwrapApi(http.get<ApiResult<AdventureView>>(`/adventures/${instanceId}`))
 }
 
-/** 执行行动；重复 requestId 不重复结算，版本冲突返回业务码 409 */
+/**
+ * 提交一次受控行动。
+ *
+ * 客户端只提交行动意图、幂等键和期望版本；最终数值由 Java 规则计算。
+ *
+ * @param instanceId 旅程实例主键
+ * @param payload 行动请求
+ * @returns 本次结算摘要与更新后的旅程
+ */
 export function executeAction(instanceId: number, payload: ActionPayload): Promise<ActionExecution> {
   return unwrapApi(http.post<ApiResult<ActionExecution>>(`/adventures/${instanceId}/actions`, payload))
 }
 
+/**
+ * 分页查询行动日志。
+ *
+ * @param instanceId 旅程实例主键
+ * @param page 页码，默认 1
+ * @param pageSize 页大小，默认 20
+ * @returns 倒序排列的日志分页
+ */
 export function fetchAdventureLogs(
   instanceId: number,
   page = 1,
@@ -208,20 +251,43 @@ export function fetchAdventureLogs(
   )
 }
 
+/**
+ * 暂停进行中的旅程。
+ *
+ * @param instanceId 旅程实例主键
+ * @returns 暂停后的旅程
+ */
 export function pauseAdventure(instanceId: number): Promise<AdventureView> {
   return unwrapApi(http.post<ApiResult<AdventureView>>(`/adventures/${instanceId}/pause`))
 }
 
+/**
+ * 继续暂停中的旅程。
+ *
+ * @param instanceId 旅程实例主键
+ * @returns 继续后的旅程
+ */
 export function resumeAdventure(instanceId: number): Promise<AdventureView> {
   return unwrapApi(http.post<ApiResult<AdventureView>>(`/adventures/${instanceId}/resume`))
 }
 
-/** 安全结束旅程；默认原因 user_abort */
+/**
+ * 主动安全结束旅程。
+ *
+ * @param instanceId 旅程实例主键
+ * @param reason 结束原因，默认 `user_abort`
+ * @returns 已结束的旅程
+ */
 export function endAdventure(instanceId: number, reason = 'user_abort'): Promise<AdventureView> {
   return unwrapApi(http.post<ApiResult<AdventureView>>(`/adventures/${instanceId}/end`, { reason }))
 }
 
-/** 旅程总结：足迹、任务、事件与行动统计 */
+/**
+ * 查询旅程总结。
+ *
+ * @param instanceId 旅程实例主键
+ * @returns 足迹、任务、事件和行动统计
+ */
 export function fetchJourneySummary(instanceId: number): Promise<JourneySummary> {
   return unwrapApi(http.get<ApiResult<JourneySummary>>(`/adventures/${instanceId}/summary`))
 }

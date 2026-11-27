@@ -11,6 +11,11 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class OpenApiConfig {
 
+    /**
+     * 构建 Swagger UI 使用的 OpenAPI 元信息。
+     *
+     * @return TrailMate API 文档定义
+     */
     @Bean
     public OpenAPI trailMateOpenApi() {
         return new OpenAPI().info(new Info()

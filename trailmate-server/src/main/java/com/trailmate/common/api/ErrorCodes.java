@@ -12,6 +12,9 @@ public final class ErrorCodes {
     public static final int CONFLICT = 409;
     public static final int INTERNAL_ERROR = 500;
 
+    /**
+     * 错误码常量类禁止实例化。
+     */
     private ErrorCodes() {
     }
 }

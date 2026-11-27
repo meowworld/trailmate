@@ -51,6 +51,11 @@ const rules: FormRules = {
 const editing = computed(() => Boolean(profile.value))
 const completionText = computed(() => (profile.value?.profileCompleted ? '档案已完成' : '待完善'))
 
+/**
+ * 将服务端档案同步到页面状态和编辑表单。
+ *
+ * @param next 服务端返回的档案
+ */
 function applyProfile(next: HikerProfile) {
   profile.value = next
   form.experienceLevel = next.experienceLevel
@@ -59,6 +64,9 @@ function applyProfile(next: HikerProfile) {
   form.personality = next.personality ?? ''
 }
 
+/**
+ * 加载当前用户档案；首次使用时保持空表单进入创建模式。
+ */
 async function loadProfile() {
   loading.value = true
   try {
@@ -75,6 +83,11 @@ async function loadProfile() {
 
 onMounted(loadProfile)
 
+/**
+ * 校验表单并根据是否已有档案选择创建或更新。
+ *
+ * 服务端返回的保存结果会重新写回表单，前端不自行推导档案状态。
+ */
 async function submit() {
   if (!formRef.value) {
     return

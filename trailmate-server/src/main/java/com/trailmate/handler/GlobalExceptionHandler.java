@@ -23,17 +23,26 @@ public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
+    /**
+     * 将可预期业务异常转换为统一响应，并保留异常中的业务错误码。
+     */
     @ExceptionHandler(BizException.class)
     public Result<Void> handleBizException(BizException ex) {
         return Result.fail(ex.getCode(), ex.getMessage());
     }
 
+    /**
+     * 将 SaToken 未登录异常映射为 HTTP 401 和统一错误体。
+     */
     @ExceptionHandler(NotLoginException.class)
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     public Result<Void> handleNotLoginException(NotLoginException ex) {
         return Result.fail(ErrorCodes.UNAUTHORIZED, "未登录或登录已过期");
     }
 
+    /**
+     * 汇总 Bean Validation 字段错误，返回可定位到字段的 HTTP 400 响应。
+     */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Result<Void> handleValidationException(MethodArgumentNotValidException ex) {
@@ -43,6 +52,9 @@ public class GlobalExceptionHandler {
         return Result.fail(ErrorCodes.BAD_REQUEST, message);
     }
 
+    /**
+     * 处理 JSON 结构错误、类型不匹配等不可读取请求体，避免暴露反序列化细节。
+     */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Result<Void> handleUnreadableMessage(HttpMessageNotReadableException ex) {
@@ -50,6 +62,9 @@ public class GlobalExceptionHandler {
         return Result.fail(ErrorCodes.BAD_REQUEST, "请求参数格式不正确");
     }
 
+    /**
+     * 记录未处理异常堆栈并返回通用 HTTP 500 文案，避免泄露内部实现。
+     */
     @ExceptionHandler(Exception.class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public Result<Void> handleException(Exception ex) {

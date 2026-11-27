@@ -18,6 +18,13 @@ public class UserServiceImpl implements UserService {
     private final SysLoginLogMapper sysLoginLogMapper;
     private final PasswordEncoder passwordEncoder;
 
+    /**
+     * 创建用户持久化服务。
+     *
+     * @param sysUserMapper      用户表 Mapper
+     * @param sysLoginLogMapper  登录日志表 Mapper
+     * @param passwordEncoder    密码哈希编码器
+     */
     public UserServiceImpl(SysUserMapper sysUserMapper,
                            SysLoginLogMapper sysLoginLogMapper,
                            PasswordEncoder passwordEncoder) {
@@ -26,17 +33,26 @@ public class UserServiceImpl implements UserService {
         this.passwordEncoder = passwordEncoder;
     }
 
+    /**
+     * 使用登录名唯一查询用户。
+     */
     @Override
     public SysUser getByUsername(String username) {
         return sysUserMapper.selectOne(new LambdaQueryWrapper<SysUser>()
                 .eq(SysUser::getUsername, username));
     }
 
+    /**
+     * 使用主键读取用户，最多返回一条记录。
+     */
     @Override
     public SysUser getById(Long id) {
         return sysUserMapper.selectById(id);
     }
 
+    /**
+     * 写入新用户；调用方提供的明文密码在落库前转换为 BCrypt 哈希。
+     */
     @Override
     public SysUser createUser(String username, String rawPassword, String nickname) {
         SysUser user = new SysUser();
@@ -48,6 +64,9 @@ public class UserServiceImpl implements UserService {
         return user;
     }
 
+    /**
+     * 只更新最近登录时间，避免覆盖用户其他字段。
+     */
     @Override
     public void updateLastLoginTime(Long userId) {
         SysUser update = new SysUser();
@@ -56,6 +75,9 @@ public class UserServiceImpl implements UserService {
         sysUserMapper.updateById(update);
     }
 
+    /**
+     * 追加登录审计日志；状态值 1 表示成功、0 表示失败。
+     */
     @Override
     public void recordLoginLog(Long userId, String username, String ip, boolean success, String reason) {
         SysLoginLog log = new SysLoginLog();

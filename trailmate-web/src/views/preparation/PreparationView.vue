@@ -55,6 +55,9 @@ const groups = computed(() => {
   }))
 })
 
+/**
+ * 加载当前用户的完整装备清单和服务端汇总。
+ */
 async function loadChecklist() {
   loading.value = true
   try {
@@ -68,6 +71,14 @@ async function loadChecklist() {
 
 onMounted(loadChecklist)
 
+/**
+ * 更新单件装备准备状态，并使用服务端返回的完整清单替换本地状态。
+ *
+ * 同一装备请求未完成时忽略重复点击；请求完成后无论成功失败都解除该装备的加载锁。
+ *
+ * @param item 目标装备
+ * @param value Element Plus 复选框值
+ */
 async function togglePrepared(item: GearItem, value: string | number | boolean) {
   if (updatingIds.value.includes(item.gearItemId)) {
     return

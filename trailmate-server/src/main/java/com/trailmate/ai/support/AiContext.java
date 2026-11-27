@@ -25,6 +25,8 @@ public record AiContext(
 
     /**
      * 拼接为提示词文本；只包含最小必要信息。
+     *
+     * @return 可直接追加到 User Prompt 的脱敏上下文文本
      */
     public String toPromptText() {
         StringBuilder builder = new StringBuilder();
@@ -48,6 +50,13 @@ public record AiContext(
         return builder.toString().trim();
     }
 
+    /**
+     * 仅在有内容时追加分组文本，减少空标题和无意义 Token。
+     *
+     * @param builder Prompt 文本构建器
+     * @param title   分组标题
+     * @param lines   分组内容
+     */
     private void appendLines(StringBuilder builder, String title, List<String> lines) {
         if (lines == null || lines.isEmpty()) {
             return;

@@ -15,6 +15,12 @@ public record HikerProfileResponse(
         LocalDateTime updateTime
 ) {
 
+    /**
+     * 将档案实体映射为稳定的 API 响应，避免直接暴露数据库实体。
+     *
+     * @param profile 档案实体
+     * @return 档案响应
+     */
     public static HikerProfileResponse from(HikerProfile profile) {
         return new HikerProfileResponse(
                 profile.getId(),

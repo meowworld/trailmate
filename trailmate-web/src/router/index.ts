@@ -52,6 +52,14 @@ const router = createRouter({
   ],
 })
 
+/**
+ * 在页面导航前执行登录态守卫。
+ *
+ * 受保护路由在未登录时跳转登录页并保留回跳地址；已登录用户不能再次进入登录/注册页。
+ *
+ * @param to 即将进入的路由
+ * @returns 需要进行重定向时返回目标路由，否则允许导航
+ */
 router.beforeEach((to) => {
   const auth = useAuthStore()
   if (to.meta.requiresAuth && !auth.token) {

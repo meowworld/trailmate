@@ -24,6 +24,9 @@ public final class AiFallbacks {
     public static final String VALIDATION_FALLBACK =
             "AI 输出未通过校验，已切换为安全提示。请以页面中的规则结算与安全说明为准。";
 
+    /**
+     * 固定文案常量类禁止实例化。
+     */
     private AiFallbacks() {
     }
 }

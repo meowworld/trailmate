@@ -28,6 +28,14 @@ public class AiContextLoader {
     private final AdventureService adventureService;
     private final AiProperties properties;
 
+    /**
+     * 创建只读 AI 上下文加载器。
+     *
+     * @param hikerProfileService 档案服务
+     * @param gearService         装备服务
+     * @param adventureService    旅程服务
+     * @param properties          AI 上下文配置
+     */
     public AiContextLoader(HikerProfileService hikerProfileService,
                            GearService gearService,
                            AdventureService adventureService,
@@ -40,6 +48,13 @@ public class AiContextLoader {
 
     /**
      * 加载上下文：instanceId 为空时取当前活动旅程（可为空）；指定实例时校验归属。
+     *
+     * <p>仅通过各功能包 Service 读取脱敏摘要。指定非本人实例时，底层服务会按统一 404
+     * 规则拒绝，不会把该异常吞成 AI 降级。</p>
+     *
+     * @param userId     当前登录用户主键
+     * @param instanceId 目标旅程主键；{@code null} 表示当前活动旅程
+     * @return AI 只读上下文快照
      */
     public AiContext load(Long userId, Long instanceId) {
         HikerProfileResponse profile = hikerProfileService.getByUserId(userId);
@@ -88,6 +103,9 @@ public class AiContextLoader {
         );
     }
 
+    /**
+     * 加载最近若干条非空行动摘要，数量由 {@code max-context-logs} 控制。
+     */
     private List<String> loadRecentLogs(Long userId, Long instanceId) {
         int limit = Math.max(1, properties.getMaxContextLogs());
         AdventureLogPageResponse page = adventureService.getLogs(userId, instanceId, 1, limit);
@@ -101,11 +119,17 @@ public class AiContextLoader {
                 .toList();
     }
 
+    /**
+     * 将任务进度压缩为一行上下文，避免把完整 DTO 发送给模型。
+     */
     private String missionLine(MissionProgressResponse mission) {
         String state = mission.completed() ? "已完成" : "进行中";
         return mission.name() + " " + mission.progress() + "/" + mission.objectiveValue() + "（" + state + "）";
     }
 
+    /**
+     * 生成必需装备准备情况摘要，不传装备表主键或用户隐私字段。
+     */
     private String gearSummary(GearChecklistSummary summary) {
         if (summary == null) {
             return "装备清单不可用";

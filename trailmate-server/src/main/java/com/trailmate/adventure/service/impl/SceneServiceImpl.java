@@ -23,12 +23,21 @@ public class SceneServiceImpl implements SceneService {
     private final AdventureSceneMapper sceneMapper;
     private final AdventureLocationMapper locationMapper;
 
+    /**
+     * 创建场景查询实现。
+     *
+     * @param sceneMapper    场景表 Mapper
+     * @param locationMapper 地点表 Mapper
+     */
     public SceneServiceImpl(AdventureSceneMapper sceneMapper,
                             AdventureLocationMapper locationMapper) {
         this.sceneMapper = sceneMapper;
         this.locationMapper = locationMapper;
     }
 
+    /**
+     * 查询启用场景并按主键稳定排序。
+     */
     @Override
     public SceneListResponse listScenes() {
         List<AdventureScene> scenes = sceneMapper.selectList(new LambdaQueryWrapper<AdventureScene>()
@@ -39,6 +48,9 @@ public class SceneServiceImpl implements SceneService {
                 .toList());
     }
 
+    /**
+     * 查询启用场景及启用地点；场景不存在时统一返回 404，不区分停用和不存在。
+     */
     @Override
     public SceneDetailResponse getScene(String code) {
         AdventureScene scene = sceneMapper.selectOne(new LambdaQueryWrapper<AdventureScene>()

@@ -40,6 +40,14 @@ public class AdventureEventServiceImpl implements AdventureEventService {
     private final AdventureEventRecordMapper recordMapper;
     private final NpcProfileMapper npcMapper;
 
+    /**
+     * 创建任务、事件与 NPC 服务实现。
+     *
+     * @param missionMapper 任务定义 Mapper
+     * @param eventMapper   事件定义 Mapper
+     * @param recordMapper  事件触发记录 Mapper
+     * @param npcMapper     NPC 资料 Mapper
+     */
     public AdventureEventServiceImpl(AdventureMissionMapper missionMapper,
                                      AdventureEventMapper eventMapper,
                                      AdventureEventRecordMapper recordMapper,
@@ -50,6 +58,12 @@ public class AdventureEventServiceImpl implements AdventureEventService {
         this.npcMapper = npcMapper;
     }
 
+    /**
+     * 查询地点上匹配类型的事件并逐条尝试写入触发记录。
+     *
+     * <p>预查询已记录事件可减少无效写入；并发场景仍由实例+事件唯一索引裁决，
+     * 捕获冲突后视为已触发。方法只返回本次请求真正新增的事件。</p>
+     */
     @Override
     @Transactional
     public List<TriggeredEventResponse> trigger(Long instanceId, Long sceneId, Long locationId, String triggerType) {
@@ -93,6 +107,9 @@ public class AdventureEventServiceImpl implements AdventureEventService {
         return triggered;
     }
 
+    /**
+     * 查询最近触发记录并批量加载事件定义，限制结果数量保护主视图性能。
+     */
     @Override
     public List<TriggeredEventResponse> latestEvents(Long instanceId, int limit) {
         if (instanceId == null) {
@@ -106,6 +123,9 @@ public class AdventureEventServiceImpl implements AdventureEventService {
         return toResponses(records);
     }
 
+    /**
+     * 查询旅程完整事件时间线，用于总结页还原已发生见闻。
+     */
     @Override
     public List<TriggeredEventResponse> recordedEvents(Long instanceId) {
         if (instanceId == null) {
@@ -117,6 +137,9 @@ public class AdventureEventServiceImpl implements AdventureEventService {
         return toResponses(records);
     }
 
+    /**
+     * 加载启用任务并委托纯规则计算目标、进度和完成状态。
+     */
     @Override
     public List<MissionProgressResponse> missionProgress(Long sceneId, int exploredCount, boolean reachedEnd) {
         if (sceneId == null) {
@@ -149,6 +172,9 @@ public class AdventureEventServiceImpl implements AdventureEventService {
                 .toList();
     }
 
+    /**
+     * 查询当前地点启用的静态 NPC，并按配置顺序返回。
+     */
     @Override
     public List<NpcResponse> npcsAt(Long sceneId, Long locationId) {
         if (sceneId == null || locationId == null) {
@@ -171,6 +197,9 @@ public class AdventureEventServiceImpl implements AdventureEventService {
                 .toList();
     }
 
+    /**
+     * 批量加载事件定义并把触发记录转换为 DTO，避免逐条查询。
+     */
     private List<TriggeredEventResponse> toResponses(List<AdventureEventRecord> records) {
         if (records.isEmpty()) {
             return List.of();
@@ -194,6 +223,9 @@ public class AdventureEventServiceImpl implements AdventureEventService {
         return responses;
     }
 
+    /**
+     * 合并事件定义和本次旅程触发时间，生成稳定的响应结构。
+     */
     private TriggeredEventResponse toResponse(AdventureEventRecord record, AdventureEvent event) {
         return new TriggeredEventResponse(
                 record.getId(),

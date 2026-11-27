@@ -14,6 +14,12 @@ public record PlayerStateResponse(
         int version
 ) {
 
+    /**
+     * 将玩家状态实体转换为 API 快照。
+     *
+     * @param state 玩家状态实体
+     * @return 包含乐观锁版本的状态响应
+     */
     public static PlayerStateResponse from(AdventurePlayerState state) {
         return new PlayerStateResponse(
                 state.getEnergy(),

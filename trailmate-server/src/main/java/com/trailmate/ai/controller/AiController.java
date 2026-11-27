@@ -32,6 +32,12 @@ public class AiController {
     private final AiLeaderService aiLeaderService;
     private final AiAvailability aiAvailability;
 
+    /**
+     * 创建 AI 接口控制器。
+     *
+     * @param aiLeaderService AI 能力编排服务
+     * @param aiAvailability  模型可用性判断
+     */
     public AiController(AiLeaderService aiLeaderService, AiAvailability aiAvailability) {
         this.aiLeaderService = aiLeaderService;
         this.aiAvailability = aiAvailability;
@@ -39,6 +45,8 @@ public class AiController {
 
     /**
      * AI 状态（需登录）：available=false 时前端展示降级提示，三个能力仍可安全调用。
+     *
+     * @return 当前模型可用性、生效模型名和受支持能力
      */
     @GetMapping("/status")
     public Result<AiStatusResponse> status() {
@@ -53,6 +61,9 @@ public class AiController {
 
     /**
      * AI 领队单轮问答（需登录）：基于只读上下文回答，越权或真实风险请求会被拒绝。
+     *
+     * @param request 用户单轮问题
+     * @return 领队回复、安全提示及是否降级
      */
     @PostMapping("/leader/chat")
     public Result<LeaderChatResponse> leaderChat(@Valid @RequestBody LeaderChatRequest request) {
@@ -61,6 +72,8 @@ public class AiController {
 
     /**
      * 装备建议（需登录）：结合档案与清单生成建议，装备编码经字典白名单校验。
+     *
+     * @return 装备建议；模型不可用时返回规则建议
      */
     @PostMapping("/gear/advice")
     public Result<GearAdviceResponse> gearAdvice() {
@@ -69,6 +82,9 @@ public class AiController {
 
     /**
      * 旅程解读（需登录）：仅限本人旅程实例，依据已发生的行动生成解读。
+     *
+     * @param request 目标旅程实例主键
+     * @return 旅程叙事摘要、要点及是否降级
      */
     @PostMapping("/journey/summary")
     public Result<JourneyNarrativeResponse> journeySummary(@Valid @RequestBody JourneyNarrativeRequest request) {

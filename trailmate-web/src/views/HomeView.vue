@@ -11,6 +11,11 @@ const health = ref<HealthStatus | null>(null)
 const loading = ref(false)
 const error = ref('')
 
+/**
+ * 刷新后端与数据库健康状态。
+ *
+ * 该操作只更新页面展示，不参与登录或冒险流程。
+ */
 async function loadHealth() {
   loading.value = true
   error.value = ''

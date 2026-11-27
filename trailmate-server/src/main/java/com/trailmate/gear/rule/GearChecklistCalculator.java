@@ -10,9 +10,21 @@ import java.util.List;
  */
 public final class GearChecklistCalculator {
 
+    /**
+     * 工具类禁止实例化。
+     */
     private GearChecklistCalculator() {
     }
 
+    /**
+     * 计算装备完成度和必需项缺口。
+     *
+     * <p>{@code ready} 只在所有必需装备均已准备时为 {@code true}；缺失编码保持
+     * 输入顺序，供前端直接展示和冒险入口做规则拦截。</p>
+     *
+     * @param items 当前用户的装备状态
+     * @return 总数、已准备数、必需项统计与缺失编码
+     */
     public static GearChecklistSummary summarize(List<GearItemResponse> items) {
         int total = items.size();
         int prepared = (int) items.stream()

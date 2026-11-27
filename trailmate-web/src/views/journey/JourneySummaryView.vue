@@ -49,6 +49,11 @@ const durationText = computed(() => {
   return hours > 0 ? `${hours} 小时 ${minutes % 60} 分` : `${minutes} 分钟`
 })
 
+/**
+ * 根据路由中的实例 ID 加载服务端旅程总结。
+ *
+ * 非法 ID 不发请求；加载新实例时清除上一段旅程的 AI 解读，避免展示错配内容。
+ */
 async function load() {
   if (!Number.isFinite(instanceId.value) || instanceId.value <= 0) return
   loading.value = true
@@ -63,6 +68,11 @@ async function load() {
   }
 }
 
+/**
+ * 按需请求 AI 旅程解读。
+ *
+ * 该操作不修改旅程状态，失败只提示用户，现有规则总结仍然可读。
+ */
 async function loadNarrative() {
   if (!Number.isFinite(instanceId.value) || narrativeLoading.value) return
   narrativeLoading.value = true

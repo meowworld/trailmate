@@ -30,11 +30,17 @@ public final class AdventureRules {
             "本体验为游戏化模拟，体力、时间、海拔与路况均为虚拟设定，不代表实时信息；"
                     + "真实户外请遵循景区管理要求、关注天气并量力而行。";
 
+    /**
+     * 规则常量类禁止实例化。
+     */
     private AdventureRules() {
     }
 
     /**
      * 按冒险风格计算初始时间预算：轻松 +60，挑战 -60，均衡不变。
+     *
+     * @param style 用户选择的冒险风格；未知值由调用方回退为均衡
+     * @return 初始剩余时间（分钟）
      */
     public static int initialTimeRemaining(AdventureStyle style) {
         if (style == AdventureStyle.RELAXED) {
@@ -48,6 +54,10 @@ public final class AdventureRules {
 
     /**
      * 按体能修正移动体力消耗：LOW ×1.2，HIGH ×0.85，四舍五入且至少消耗 1 点。
+     *
+     * @param baseEnergyCost 路线配置的基础体力消耗
+     * @param fitness        用户体能；{@code null} 按中等处理
+     * @return 修正后的整数体力消耗
      */
     public static int moveEnergyCost(int baseEnergyCost, FitnessLevel fitness) {
         FitnessLevel effective = fitness == null ? FitnessLevel.MEDIUM : fitness;
@@ -59,10 +69,22 @@ public final class AdventureRules {
         return Math.max(1, (int) Math.round(baseEnergyCost * factor));
     }
 
+    /**
+     * 将体力限制在 0 到最大体力之间。
+     *
+     * @param energy 结算后的体力
+     * @return 合法体力值
+     */
     public static int clampEnergy(int energy) {
         return Math.max(0, Math.min(MAX_ENERGY, energy));
     }
 
+    /**
+     * 将剩余时间限制为非负数。
+     *
+     * @param time 结算后的剩余分钟
+     * @return 合法剩余时间
+     */
     public static int clampTime(int time) {
         return Math.max(0, time);
     }

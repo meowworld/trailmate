@@ -16,6 +16,13 @@ const form = reactive({
   confirmPassword: '',
 })
 
+/**
+ * Element Plus 自定义校验器：确认两次输入的密码一致。
+ *
+ * @param _rule 未使用的校验规则
+ * @param value 当前确认密码
+ * @param callback 校验结果回调
+ */
 function validateConfirm(_rule: unknown, value: string, callback: (error?: Error) => void) {
   if (value !== form.password) {
     callback(new Error('两次输入的密码不一致'))
@@ -50,6 +57,9 @@ const rules: FormRules = {
   ],
 }
 
+/**
+ * 校验注册表单，创建账号并进入徒步者档案页。
+ */
 async function submit() {
   if (!formRef.value) {
     return

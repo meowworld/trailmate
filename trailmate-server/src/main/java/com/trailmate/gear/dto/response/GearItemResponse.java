@@ -12,6 +12,13 @@ public record GearItemResponse(
         Boolean prepared
 ) {
 
+    /**
+     * 将装备字典实体与用户准备状态合并为 API DTO。
+     *
+     * @param item     装备字典实体
+     * @param prepared 当前用户是否已准备
+     * @return 装备响应
+     */
     public static GearItemResponse from(GearItem item, boolean prepared) {
         return new GearItemResponse(
                 item.getId(),

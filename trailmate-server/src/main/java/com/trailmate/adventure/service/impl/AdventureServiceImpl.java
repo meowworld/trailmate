@@ -76,6 +76,20 @@ public class AdventureServiceImpl implements AdventureService {
     private final AdventureViewAssembler assembler;
     private final AdventureEventService eventService;
 
+    /**
+     * 创建旅程业务实现并注入状态、事件和视图装配依赖。
+     *
+     * @param sceneMapper         场景 Mapper
+     * @param locationMapper      地点 Mapper
+     * @param linkMapper          地点连接 Mapper
+     * @param instanceMapper      旅程实例 Mapper
+     * @param playerStateMapper   玩家状态 Mapper
+     * @param actionLogMapper     行动日志 Mapper
+     * @param hikerProfileService 徒步者档案服务
+     * @param gearService         装备清单服务
+     * @param assembler           旅程视图装配器
+     * @param eventService        任务、事件与 NPC 服务
+     */
     public AdventureServiceImpl(AdventureSceneMapper sceneMapper,
                                 AdventureLocationMapper locationMapper,
                                 AdventureLocationLinkMapper linkMapper,
@@ -98,6 +112,12 @@ public class AdventureServiceImpl implements AdventureService {
         this.eventService = eventService;
     }
 
+    /**
+     * 创建旅程实例并初始化服务端权威玩家状态。
+     *
+     * <p>创建前校验场景、档案和必需装备。{@code active_token} 唯一索引解决并发重复开始：
+     * 若同一用户并发请求同一场景，只保留一个活动实例，其余请求返回已创建实例。</p>
+     */
     @Override
     @Transactional
     public AdventureViewResponse create(Long userId, CreateAdventureRequest request) {
@@ -163,6 +183,9 @@ public class AdventureServiceImpl implements AdventureService {
         return assembler.assemble(instance, state);
     }
 
+    /**
+     * 查询用户最近的 ACTIVE/PAUSED 旅程，作为前端恢复入口。
+     */
     @Override
     public AdventureViewResponse getActive(Long userId) {
         AdventureInstance instance = instanceMapper.selectOne(new LambdaQueryWrapper<AdventureInstance>()
@@ -173,11 +196,21 @@ public class AdventureServiceImpl implements AdventureService {
         return instance == null ? null : assemble(instance);
     }
 
+    /**
+     * 校验旅程归属后组装详情，不向当前用户暴露他人的资源是否存在。
+     */
     @Override
     public AdventureViewResponse getById(Long userId, Long instanceId) {
         return assemble(requireOwned(userId, instanceId));
     }
 
+    /**
+     * 执行一次确定性行动并在同一事务内持久化全部结果。
+     *
+     * <p>处理顺序：请求幂等检查、状态机、客户端期望版本、行动前置条件、数值结算、
+     * 实例乐观锁更新、玩家状态更新、事件触发、行动日志写入。任何一步失败都会回滚事务。
+     * 模型不参与该流程，客户端提交的最终体力、时间或物资值也不会被采用。</p>
+     */
     @Override
     @Transactional
     public ActionExecutionResponse act(Long userId, Long instanceId, AdventureActionRequest request) {
@@ -357,6 +390,9 @@ public class AdventureServiceImpl implements AdventureService {
         );
     }
 
+    /**
+     * 修正分页参数后查询当前用户旅程的行动日志。
+     */
     @Override
     public AdventureLogPageResponse getLogs(Long userId, Long instanceId, int page, int pageSize) {
         AdventureInstance instance = requireOwned(userId, instanceId);
@@ -365,6 +401,9 @@ public class AdventureServiceImpl implements AdventureService {
         return assembler.pageLogs(instance, safePage, safeSize);
     }
 
+    /**
+     * 使用条件更新把 ACTIVE 旅程原子地切换为 PAUSED，避免与同时行动产生竞争。
+     */
     @Override
     @Transactional
     public AdventureViewResponse pause(Long userId, Long instanceId) {
@@ -384,6 +423,9 @@ public class AdventureServiceImpl implements AdventureService {
         return assemble(instanceMapper.selectById(instanceId));
     }
 
+    /**
+     * 使用条件更新把 PAUSED 旅程原子地切换为 ACTIVE。
+     */
     @Override
     @Transactional
     public AdventureViewResponse resume(Long userId, Long instanceId) {
@@ -403,6 +445,9 @@ public class AdventureServiceImpl implements AdventureService {
         return assemble(instanceMapper.selectById(instanceId));
     }
 
+    /**
+     * 主动安全结束 ACTIVE/PAUSED 旅程，记录原因、结束时间并释放活动占位。
+     */
     @Override
     @Transactional
     public AdventureViewResponse end(Long userId, Long instanceId, EndAdventureRequest request) {
@@ -428,6 +473,12 @@ public class AdventureServiceImpl implements AdventureService {
         return assemble(instanceMapper.selectById(instanceId));
     }
 
+    /**
+     * 从存档数据重建旅程总结，不调用模型猜测历史事实。
+     *
+     * <p>足迹按首次到达顺序去重；任务与事件来自持久化记录；行动统计只依据行动日志。
+     * 进行中的旅程允许查看总结，但旅程时长保持为 {@code null}。</p>
+     */
     @Override
     public JourneySummaryResponse getSummary(Long userId, Long instanceId) {
         AdventureInstance instance = requireOwned(userId, instanceId);
@@ -496,6 +547,9 @@ public class AdventureServiceImpl implements AdventureService {
         );
     }
 
+    /**
+     * 根据行动类型触发一次性事件：探索触发当前地点事件，移动触发目的地到达事件。
+     */
     private List<TriggeredEventResponse> triggerEvents(AdventureInstance instance,
                                                        AdventureActionType actionType,
                                                        Long fromLocationId,
@@ -509,6 +563,9 @@ public class AdventureServiceImpl implements AdventureService {
         return List.of();
     }
 
+    /**
+     * 按行动类型统计旅程日志，未知历史类型只计入总数。
+     */
     private JourneyStatsResponse buildStats(List<AdventureActionLog> logs) {
         int move = 0;
         int rest = 0;
@@ -535,6 +592,9 @@ public class AdventureServiceImpl implements AdventureService {
         return new JourneyStatsResponse(logs.size(), move, rest, drink, eat, explore, observe);
     }
 
+    /**
+     * 根据完成、主动结束或进行中状态生成不含失败羞辱的总结文案。
+     */
     private String buildEndingNarrative(AdventureInstance instance,
                                         AdventureLocation finalLocation,
                                         List<MissionProgressResponse> missions) {
@@ -552,6 +612,9 @@ public class AdventureServiceImpl implements AdventureService {
         return "旅程仍在进行中：" + completed + "/" + missions.size() + " 项目标已完成。";
     }
 
+    /**
+     * 将稳定结束原因码转换为用户可读文案。
+     */
     private String reasonText(String reason) {
         if (reason == null) {
             return "安全结束";
@@ -565,6 +628,9 @@ public class AdventureServiceImpl implements AdventureService {
         };
     }
 
+    /**
+     * 读取旅程并校验归属；不存在和他人旅程统一返回 404，避免资源枚举。
+     */
     private AdventureInstance requireOwned(Long userId, Long instanceId) {
         AdventureInstance instance = instanceMapper.selectById(instanceId);
         if (instance == null || !Objects.equals(instance.getUserId(), userId)) {
@@ -573,6 +639,9 @@ public class AdventureServiceImpl implements AdventureService {
         return instance;
     }
 
+    /**
+     * 读取旅程唯一的玩家状态；数据缺失视为服务端一致性错误。
+     */
     private AdventurePlayerState requireState(Long instanceId) {
         AdventurePlayerState state = playerStateMapper.selectOne(new LambdaQueryWrapper<AdventurePlayerState>()
                 .eq(AdventurePlayerState::getInstanceId, instanceId));
@@ -582,20 +651,32 @@ public class AdventureServiceImpl implements AdventureService {
         return state;
     }
 
+    /**
+     * 为已校验实例加载状态并委托装配器构建响应。
+     */
     private AdventureViewResponse assemble(AdventureInstance instance) {
         return assembler.assemble(instance, requireState(instance.getId()));
     }
 
+    /**
+     * 按用户+场景活动令牌查询未结束旅程。
+     */
     private AdventureInstance findByActiveToken(String token) {
         return instanceMapper.selectOne(new LambdaQueryWrapper<AdventureInstance>()
                 .eq(AdventureInstance::getActiveToken, token)
                 .last("LIMIT 1"));
     }
 
+    /**
+     * 生成用户与场景维度的活动占位键，由数据库唯一索引保证互斥。
+     */
     private String activeToken(Long userId, Long sceneId) {
         return "user:" + userId + ":scene:" + sceneId;
     }
 
+    /**
+     * 解析档案冒险风格；缺失或历史脏值回退为 BALANCED。
+     */
     private AdventureStyle resolveStyle(HikerProfileResponse profile) {
         if (profile == null || profile.adventureStyle() == null) {
             return AdventureStyle.BALANCED;
@@ -607,6 +688,9 @@ public class AdventureServiceImpl implements AdventureService {
         }
     }
 
+    /**
+     * 解析档案体能等级；缺失或历史脏值回退为 MEDIUM。
+     */
     private FitnessLevel resolveFitness(HikerProfileResponse profile) {
         if (profile == null || profile.fitnessLevel() == null) {
             return FitnessLevel.MEDIUM;
@@ -618,6 +702,9 @@ public class AdventureServiceImpl implements AdventureService {
         }
     }
 
+    /**
+     * 判断当前地点是否已有探索日志，防止重复获得探索收益。
+     */
     private boolean explored(Long instanceId, Long locationId) {
         return actionLogMapper.selectCount(new LambdaQueryWrapper<AdventureActionLog>()
                 .eq(AdventureActionLog::getInstanceId, instanceId)
@@ -625,6 +712,9 @@ public class AdventureServiceImpl implements AdventureService {
                 .eq(AdventureActionLog::getFromLocationId, locationId)) > 0;
     }
 
+    /**
+     * 截断进入日志或响应的自由文本，控制单条记录长度。
+     */
     private String truncate(String text, int maxLength) {
         if (text == null || text.length() <= maxLength) {
             return text;

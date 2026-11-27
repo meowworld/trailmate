@@ -20,11 +20,22 @@ public class AuthServiceImpl implements AuthService {
     private final UserService userService;
     private final PasswordEncoder passwordEncoder;
 
+    /**
+     * 创建认证业务实现。
+     *
+     * @param userService     用户持久化服务
+     * @param passwordEncoder BCrypt 密码编码器
+     */
     public AuthServiceImpl(UserService userService, PasswordEncoder passwordEncoder) {
         this.userService = userService;
         this.passwordEncoder = passwordEncoder;
     }
 
+    /**
+     * 创建账号、处理并发唯一键冲突并立即登录。
+     *
+     * <p>预查询用于给出稳定错误；数据库唯一索引仍是并发场景的最终裁决。</p>
+     */
     @Override
     public AuthResponse register(RegisterRequest request) {
         if (userService.getByUsername(request.username()) != null) {
@@ -42,6 +53,12 @@ public class AuthServiceImpl implements AuthService {
         return new AuthResponse(StpUtil.getTokenValue(), UserInfoResponse.from(user));
     }
 
+    /**
+     * 校验凭据与账号状态，记录成功/失败审计后签发 SaToken。
+     *
+     * <p>错误密码和不存在账号统一返回相同提示，避免向调用方泄露账号是否存在。
+     * 登录失败不会改变用户资料，只追加登录日志。</p>
+     */
     @Override
     public AuthResponse login(LoginRequest request, String clientIp) {
         SysUser user = userService.getByUsername(request.username());
@@ -63,6 +80,9 @@ public class AuthServiceImpl implements AuthService {
         return new AuthResponse(StpUtil.getTokenValue(), UserInfoResponse.from(user));
     }
 
+    /**
+     * 从当前 SaToken 会话读取用户，并清理指向已删除用户的失效会话。
+     */
     @Override
     public UserInfoResponse currentUser() {
         Long userId = StpUtil.getLoginIdAsLong();
@@ -74,6 +94,9 @@ public class AuthServiceImpl implements AuthService {
         return UserInfoResponse.from(user);
     }
 
+    /**
+     * 注销当前 SaToken 会话。
+     */
     @Override
     public void logout() {
         StpUtil.logout();

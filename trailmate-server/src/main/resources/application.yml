@@ -3,6 +3,9 @@ server:
   port: 18080
 
 spring:
+  config:
+    # 本机密钥文件已被 Git 忽略；不存在时不影响其他环境启动。
+    import: optional:classpath:application-local.yml
   application:
     name: trailmate
   datasource:
@@ -11,12 +14,6 @@ spring:
     username: "${TRAILMATE_DB_USERNAME:root}"
     password: "${TRAILMATE_DB_PASSWORD:}"
   ai:
-    chat:
-      client:
-        observations:
-          # Spring AI 内置观测日志：仅在模型实际调用时输出 Prompt/Completion 内容。
-          log-prompt: true
-          log-completion: true
     openai:
       # DeepSeek（OpenAI-compatible）：默认使用 deepseek-chat；未设置 AI_API_KEY 时降级为 trailmate-ai-inactive 并禁用 AI 能力。
       api-key: ${AI_API_KEY:trailmate-ai-inactive}
@@ -59,3 +56,5 @@ sa-token:
 logging:
   level:
     com.trailmate: info
+    # SimpleLoggerAdvisor 输出 Spring AI Prompt/Completion，仅用于本地排查。
+    org.springframework.ai: debug

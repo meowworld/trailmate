@@ -172,19 +172,14 @@ ai 模块应用服务
 
 ### 12.4 Spring AI 可观察日志
 
-模型请求与响应日志使用 Spring AI 2.1.0 内置的 ChatClient Observation，不额外维护自定义 AI 日志框架。`application.yml` 配置如下：
+模型请求与响应日志使用 Spring AI 2.1.0 内置的 `SimpleLoggerAdvisor`，不额外维护自定义 AI 日志框架。ChatClient 在创建时注册该 Advisor，并通过 `application.yml` 开启 Spring AI DEBUG 日志：
 
 ```yaml
-spring:
-  ai:
-    chat:
-      client:
-        observations:
-          log-prompt: true
-          log-completion: true
+logging:
+  level:
+    org.springframework.ai: debug
 ```
 
-- `log-prompt=true`：由 `ChatClientPromptContentObservationHandler` 输出实际发送给模型的 System/User Prompt。
-- `log-completion=true`：由 `ChatClientCompletionObservationHandler` 输出模型 Completion。
-- 两者仅在模型实际调用时生效；未配置 Key 的降级路径不会调用模型，只会继续写 `ai_call_log`。
+- `SimpleLoggerAdvisor` 在实际模型调用时输出 `ChatClientRequest` 与 `ChatResponse`，包括 System/User Prompt 和模型 Completion。
+- 日志仅在模型实际调用时生效；未配置 Key 的降级路径不会调用模型，只会继续写 `ai_call_log`。
 - Prompt 与 Completion 可能包含用户问题及只读旅程上下文，Spring AI 启动时也会输出敏感信息风险警告。开发环境可开启以便排查；生产环境应默认关闭，或通过受控日志采集、访问权限与脱敏策略处理，不能将完整内容作为普通业务日志长期保存。

@@ -27,6 +27,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.ResponseEntity;
+import org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor;
 import org.springframework.ai.chat.metadata.Usage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.beans.factory.ObjectProvider;
@@ -432,7 +433,10 @@ public class AiLeaderServiceImpl implements AiLeaderService {
     }
 
     /**
-     * 延迟创建并复用 ChatClient，避免应用启动时触发不必要的模型初始化。
+     * 延迟创建并复用带 Spring AI 原生请求/响应日志的 ChatClient。
+     *
+     * <p>{@link SimpleLoggerAdvisor} 在实际模型调用时以 DEBUG 级别输出完整
+     * ChatClientRequest 和 ChatResponse；未发生模型调用时不会产生内容日志。</p>
      */
     private ChatClient client() {
         ChatClient current = chatClient;
@@ -441,7 +445,9 @@ public class AiLeaderServiceImpl implements AiLeaderService {
             if (builder == null) {
                 throw new IllegalStateException("ChatClient.Builder unavailable");
             }
-            current = builder.build();
+            current = builder
+                    .defaultAdvisors(SimpleLoggerAdvisor.builder().build())
+                    .build();
             chatClient = current;
         }
         return current;

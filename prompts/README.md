@@ -12,6 +12,7 @@
 | [task-05-spring-ai-foundation.md](task-05-spring-ai-foundation.md) | Sprint 5：Spring AI 基础接入 | 已完成（2026-11-27） |
 | [task-06-route-gallery.md](task-06-route-gallery.md) | 体验补强：路线节点相册与到达点亮 | 已完成（2026-11-27） |
 | [task-07-action-moments.md](task-07-action-moments.md) | 体验补强：非地点动作萌图 | 已完成（2026-11-27） |
+| [task-08-deepseek-migration.md](task-08-deepseek-migration.md) | DeepSeek Harness 迁移 | 已完成（2026-11-28） |
 
 ## 使用方式
 

@@ -22,6 +22,7 @@
 | [docs/11-testing-strategy.md](docs/11-testing-strategy.md) | 测试分层与验收计划 |
 | [docs/12-route-gallery-assets.md](docs/12-route-gallery-assets.md) | 路线相册素材、标注与转换约定 |
 | [docs/13-action-moments.md](docs/13-action-moments.md) | 非地点动作萌图、映射与素材边界 |
+| [docs/14-deepseek-harness-handoff.md](docs/14-deepseek-harness-handoff.md) | DeepSeek Harness 迁移交接 |
 | [prompts/README.md](prompts/README.md) | 任务卡索引与执行方式 |
 
 ## 2. 产品与 MVP
@@ -141,6 +142,12 @@ MVP 闭环：
 ### 下一步
 
 执行 Sprint 6：流式对话与 Tool Calling。路线见 [docs/09-development-roadmap.md](docs/09-development-roadmap.md)。
+
+### 开发环境迁移：DeepSeek Harness — 已完成（2026-11-28）
+
+- 现有仓库直接登记为 DSH workspace，不复制代码。
+- 交接会话 `session-66fdf788-d3be-4aee-9a98-34a2506b56f1` 已只读确认架构、功能、V1–V6、素材边界与 Sprint 6 下一步。
+- 密码、API Key、DSH 凭据和原始 `pictures/` 未进入提交。
 
 ## 5. 架构快照
 

@@ -30,6 +30,8 @@
 - 非地点动作萌图体验：已完成。
   - 右侧顶部优先展示地点与动作选择，当前位置/体力卡置底；点击休息、饮水、进食、探索、观察后弹窗展示纲手同人动作卡。
   - 动作图片只影响展示，体力、时间与物资仍完全由 Java 规则结算。
+- DeepSeek Harness 迁移：已完成。
+  - TrailMate 现有目录已登记为 DSH workspace；首个交接会话已经只读确认架构、数据库、资源和 Sprint 6 下一步。
 - 下一步：Sprint 6 流式对话与 Tool Calling（见 `docs/09-development-roadmap.md`）。
 
 ## 技术栈
@@ -175,6 +177,7 @@ AI 接入（Sprint 5）已切换为 DeepSeek Chat，通过环境变量覆盖，K
 | [docs/11-testing-strategy.md](docs/11-testing-strategy.md) | 测试分层与验收计划 |
 | [docs/12-route-gallery-assets.md](docs/12-route-gallery-assets.md) | 路线相册素材、标注与转换约定 |
 | [docs/13-action-moments.md](docs/13-action-moments.md) | 非地点动作萌图、映射与素材边界 |
+| [docs/14-deepseek-harness-handoff.md](docs/14-deepseek-harness-handoff.md) | DeepSeek Harness 迁移交接 |
 | [prompts/README.md](prompts/README.md) | 任务卡索引 |
 
 ## 开发约定（摘要）

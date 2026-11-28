@@ -26,6 +26,7 @@ spring:
 trailmate:
   ai:
     timeout-seconds: 15
+    stream-timeout-seconds: 60
     max-context-logs: 5
 
 mybatis-plus:

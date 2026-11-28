@@ -28,18 +28,19 @@
 9. 不要为了“使用 AI”而让每个普通操作都调用模型。喝水、休息、物资扣减等确定性动作由 Java 规则执行。
 10. 未经用户要求，不要擅自引入 Kafka、微服务、Redis 集群、向量数据库或不必要的中间件。
 
-## 当前实现状态（2026-11-27）
+## 当前实现状态（2026-11-28）
 
-- 已完成：Sprint 0 环境、Sprint 1 用户系统与档案、Sprint 2 装备与行前准备、Sprint 3 冒险引擎、Sprint 4 任务/事件/NPC 与旅程总结、Sprint 5 Spring AI 基础接入与降级、路线节点相册与到达点亮体验、非地点动作萌图体验。
+- 已完成：Sprint 0 环境、Sprint 1 用户系统与档案、Sprint 2 装备与行前准备、Sprint 3 冒险引擎、Sprint 4 任务/事件/NPC 与旅程总结、Sprint 5 Spring AI 基础接入与降级、Sprint 6 SSE 流式对话与只读 Tool Calling、路线节点相册与到达点亮体验、非地点动作萌图体验。
 - 后端结构：单服务 `trailmate-server`，功能包 `common`、`config`、`handler`、`system`、`hiker`、`gear`、`adventure`、`event`、`ai`。
 - 认证：SaToken（`Authorization: Bearer <token>`），密码 BCrypt。
 - 数据库：`database/` 下 V1-V6 已执行，不使用 Flyway。
-- 前端：Vue 3 + TS + Router 5 + Pinia 4 + Element Plus；已有首页、登录、注册、档案页、行前准备页、冒险页（含路线相册、动作萌图与 AI 领队面板）、旅程总结页（含 AI 解读）。
-- 下一步：Sprint 6 流式对话与 Tool Calling（`docs/09-development-roadmap.md`）。
+- 前端：Vue 3 + TS + Router 5 + Pinia 4 + Element Plus；已有首页、登录、注册、档案页、行前准备页、冒险页（含路线相册、动作萌图、流式 AI 领队面板）、旅程总结页（含 AI 解读）。
+- 下一步：Sprint 7 Memory 与 RAG（`docs/09-development-roadmap.md`）。
 
 ## AI IDE 执行任务的方式
 
 - 一次只处理一个明确任务，不要顺手重构无关模块。
+- 按用户要求，不再生成单元测试代码；验证以 Maven/npm 构建、现有冒烟脚本和真实/降级联调为主。
 - 编码前先说明计划、涉及文件和关键设计选择。
 - 优先给出可运行的完整实现，不要只给伪代码或省略号。
 - 完成后运行相关 Maven/npm 构建和测试；无法运行时说明原因及待执行命令。
@@ -78,6 +79,7 @@ powershell -ExecutionPolicy Bypass -File scripts/sprint2-smoke.ps1
 powershell -ExecutionPolicy Bypass -File scripts/sprint3-smoke.ps1
 powershell -ExecutionPolicy Bypass -File scripts/sprint4-smoke.ps1
 powershell -ExecutionPolicy Bypass -File scripts/sprint5-smoke.ps1
+powershell -ExecutionPolicy Bypass -File scripts/sprint6-smoke.ps1
 powershell -ExecutionPolicy Bypass -File scripts/journey-gallery-smoke.ps1
 ```
 

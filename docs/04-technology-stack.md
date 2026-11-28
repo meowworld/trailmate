@@ -1,6 +1,6 @@
 # 04 — 技术选型与版本基线
 
-> 状态：生效中 · 最后更新：2026-11-27
+> 状态：生效中 · 最后更新：2026-11-28
 > 原则：以本机实际构建通过、Maven Central / npm 可解析的版本为准；升级需验证后更新本文。
 
 ## 1. 后端
@@ -16,7 +16,7 @@
 | spring-security-crypto | Boot 管理版本 | BCrypt 密码哈希 | 已验证 |
 | SpringDoc | 3.2.1（`springdoc-openapi-starter-webmvc-ui`） | OpenAPI / Swagger UI | 已验证 |
 | MySQL Connector/J | Boot 管理版本 | JDBC 驱动 | 已验证 |
-| Spring AI | 2.1.0（BOM） | LLM、ChatClient、Tools、Memory、RAG | 已验证（Sprint 5 接入 ChatClient） |
+| Spring AI | 2.1.0（BOM） | LLM、ChatClient、Tools、Memory、RAG | 已验证（Sprint 5 ChatClient / 结构化输出；Sprint 6 SSE 流式与 Tool Calling） |
 | Spring Boot Actuator | 未引入 | 健康与指标 | 后续评估 |
 
 ### 关键注意点
@@ -41,7 +41,7 @@
 | Pinia | 4.x | 状态管理 |
 | Element Plus | 2.14.x | 基础 UI 组件 |
 | Axios | 1.x | HTTP 客户端 |
-| Vitest | 4.x | 单元测试 |
+| Vitest | 4.x | 前端测试工具（当前保留既有测试，不新增测试代码） |
 
 版本以 `trailmate-web/package.json` 为准；本文只记录大版本基线。
 
@@ -75,7 +75,7 @@
 已验证与待确认：
 
 - 已实测：文本对话与结构化输出（装备建议、旅程解读）成功，`ai_call_log` 记录为 `SUCCESS`。
-- 待验证：结构化输出在更多输入下的稳定性、流式输出、Tool Calling、限流与计费策略。
+- 待验证：更多输入下的结构化输出稳定性、限流与计费策略、Sprint 7 的 Memory/RAG 组件。
 
 将 Key 置为空或 `trailmate-ai-inactive` 时应用仍可正常启动，核心闭环不依赖模型。
 

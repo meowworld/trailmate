@@ -1,6 +1,7 @@
 # 09 — 开发路线与 Sprint 计划
 
-> 状态：生效中 · 最后更新：2026-11-27
+> 状态：生效中 · 最后更新：2026-11-28
+> 说明：2026-11-28 按用户要求移除单元测试代码；下文历史 Sprint 中的测试数量为当时记录。
 > 原则：每个 Sprint 先完成最小可运行闭环，再增加复杂度；不提前实现后续 Sprint 的功能。
 
 ## 0. 总览
@@ -15,7 +16,7 @@
 | Sprint 5 | Spring AI 基础 | ChatClient、AI 领队、结构化输出、降级 | 已完成 |
 | 体验补强 | 路线相册 | 节点照片、路线地图、到达点亮、动图 | 已完成 |
 | 体验补强 | 动作萌图 | 非移动动作弹窗、确认执行、本地同人图 | 已完成 |
-| Sprint 6 | 流式与 Tool Calling | SSE、只读工具、权限与参数校验 | 计划中 |
+| Sprint 6 | 流式与 Tool Calling | SSE、只读工具、权限与参数校验 | 已完成 |
 | Sprint 7 | Memory 与 RAG | 对话记忆、Advisor、知识库检索 | 计划中 |
 | Sprint 8 | 体验、安全与可观测 | 移动端、成就、性能、安全上线检查 | 计划中 |
 
@@ -278,14 +279,45 @@ powershell -ExecutionPolicy Bypass -File scripts/sprint1-smoke.ps1
 
 详细任务卡：[prompts/task-07-action-moments.md](../prompts/task-07-action-moments.md)
 
-## 7. Sprint 6：流式对话与 Tool Calling
+## 7. Sprint 6：流式对话与 Tool Calling（已完成）
 
-- SSE 流式输出。
-- 只读工具：当前状态、可用行动、装备清单、场景信息。
-- 工具内部权限与参数校验。
-- 越权、异常参数、超时测试。
+### 目标
 
-验收：工具不能写库；参数非法被拒绝；流式中断不影响状态。
+在 Sprint 5 AI 基础上升级为可感知的实时对话，并让模型通过服务端只读工具获取权威游戏事实；工具不能写库，流式中断不能改变状态。
+
+### 交付物
+
+- `POST /api/ai/leader/stream`：SSE 事件 `meta → tool → delta → done`；空问题/超长问题流内拒绝；空闲 15s、总时长 60s 超时；客户端断开取消模型订阅；统一 `ai_call_log`。
+- `LeaderReadOnlyTools`：`getCurrentAdventureStatus`、`getAvailableActions`、`getGearChecklist`、`getSceneInformation`。
+- `ToolContext` 注入登录用户与调用记录器，不暴露 userId；场景编码白名单、归属校验与安全错误码。
+- 前端冒险页 AI 面板：`fetch + ReadableStream` 解析 SSE、增量显示、工具标签、停止生成、降级/截断提示；保留原 JSON 领队接口。
+- 测试：工具权限/参数/错误码、SSE 降级/增量/空输出/超长/超时/断连；新增 `scripts/sprint6-smoke.ps1`。
+
+### 验收
+
+- 已配置模型时真实流式输出，模型在回答游戏事实前调用只读工具。
+- 未配置模型时 SSE 正常返回 `available=false` + 固定兜底，不调用模型。
+- 工具不能写库；非法参数、越权与非本人数据被拒绝。
+- 流式完成、客户端中断、超时后，旅程状态与 `version` 完全不变。
+- 原 Sprint 1-5 闭环与冒烟回归通过。
+
+### 验收结果
+
+- [x] 后端 `mvn clean package -DskipTests` 成功；按用户要求不保留单元测试代码。
+- [x] `scripts/sprint6-smoke.ps1` 在 DeepSeek 可用与 `inactive` 降级两种模式均 13/13 通过（`SPRINT6_SMOKE_OK`）。
+- [x] 真实 DeepSeek 流式调用验证：`getCurrentAdventureStatus`/`getAvailableActions` 工具事件、`delta` 增量、`done` 最终文本正常；前后旅程 `version=0`、体力 100、时间 480、饮水/食物 2 不变。
+- [x] 前端 `npm.cmd run build` 通过；测试代码已移除；AI 面板支持增量、工具标签、停止生成与降级提示。本次 DSH 会话未执行浏览器 E2E（环境未安装 Playwright）。
+- [x] Sprint 4、Sprint 5 冒烟回归通过。
+- [x] 文档、任务卡与 README 同步更新。
+
+### 明确不做
+
+- 对话记忆、Advisor 持久化与 RAG（Sprint 7）。
+- NPC 长期记忆与知识库来源引用。
+- 模型直接执行行动或写库；行动仍只能走普通行动 API。
+- 多轮上下文与并发会话管理（当前为单轮流式问答）。
+
+详细任务卡：[prompts/task-09-sprint6-streaming-tools.md](../prompts/task-09-sprint6-streaming-tools.md)
 
 ## 8. Sprint 7：Memory 与 RAG
 
@@ -314,7 +346,7 @@ MVP 已于 Sprint 4 完成验收（2026-11-27）：
 - 数据全部落库，刷新/重新登录可恢复。
 - 安全边界与免责声明可见。
 
-AI 能力（Sprint 5-7）作为增强项，不阻塞 MVP。Sprint 5 基础版已于 2026-11-27 完成验收：未配置 Key 时 AI 入口降级，核心闭环与 Sprint 1-4 回归全部通过。
+AI 能力（Sprint 5-7）作为增强项，不阻塞 MVP。Sprint 5 基础版已于 2026-11-27 完成验收；Sprint 6 流式与只读工具已于 2026-11-28 完成，未配置 Key 时仍按设计降级，核心闭环与 Sprint 1-5 回归全部通过。
 
 ## 11. Definition of Done
 
@@ -336,6 +368,8 @@ AI 能力（Sprint 5-7）作为增强项，不阻塞 MVP。Sprint 5 基础版已
 | AI 供应商未定 / 不稳定 | 真实回答质量未知 | 已实现占位配置与降级；接入真实 Key 后单独做质量与安全评估 |
 | 规则数值设计不合理 | 体验失衡 | 规则表集中配置，先小规模试玩调整 |
 | 并发行动重复结算 | 数据错误 | 乐观锁 + 幂等键 + 唯一活动旅程 |
+| SSE 连接占用或断连泄漏 | 线程/连接资源浪费 | 空闲 15s + 总时长 60s 超时；客户端断开取消订阅；虚拟线程执行 |
+| 工具越权或参数注入 | 泄露其他用户/内部数据 | `ToolContext` 注入身份；工具不接受 userId；场景编码白名单；单元测试与冒烟 |
 | 前端包体积过大 | 首屏变慢 | Sprint 8 按需引入与拆包 |
 | Windows 保留端口 | 8080 无法绑定 | 本地使用 18080，代理与冒烟脚本同步 |
 | 文档与代码漂移 | 决策失真 | 每个任务同步文档；总纲只放状态与索引 |

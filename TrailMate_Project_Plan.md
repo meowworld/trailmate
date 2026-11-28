@@ -1,7 +1,7 @@
 # TrailMate 项目总纲
 
 > 本文件是项目的入口与状态页：只保留产品定位、关键决策、当前进度、路线与红线。
-> 详细规范在 `docs/`，可执行任务在 `prompts/`。最后更新：2026-11-27。
+> 详细规范在 `docs/`，可执行任务在 `prompts/`。最后更新：2026-11-28。
 
 ## 1. 文档地图
 
@@ -125,6 +125,14 @@ MVP 闭环：
   - 前端 `npm.cmd run build` 通过；Playwright 验证降级 UI，0 console error；Sprint 1-4 冒烟回归通过。
   - 切换 DeepSeek Chat 后复测：AI 状态可用，冒烟在已配置/降级两种模式下均 14/14，`ai_call_log` 4 行 `SUCCESS`。
 
+### Sprint 6：流式对话与 Tool Calling — 已完成（2026-11-28）
+
+- `POST /api/ai/leader/stream` SSE 输出 `meta/tool/delta/done`，支持增量显示、停止生成、空闲 15s / 总时长 60s 超时与断连取消。
+- 四个只读工具：当前旅程状态、可用行动、装备清单、场景信息；`ToolContext` 注入登录用户，模型无法指定 userId，工具不写库。
+- 空问题/超长问题在流内拒绝；非法场景编码、越权与查询异常返回安全错误码；`ai_call_log` 记录 `LEADER_CHAT`。
+- 前端 AI 面板增量显示、工具标签、停止生成、降级/截断提示；原 JSON 领队接口保留。
+- 验证证据：后端构建与 `scripts/sprint6-smoke.ps1` 在可用/降级两种模式 13/13 通过；真实 DeepSeek 调用触发工具且呼叫前后旅程状态不变；按用户要求不保留单元测试代码。
+
 ### 产品体验补强：路线相册 — 已完成（2026-11-27）
 
 - V6 `adventure_location_photo`；海子沟 7 个节点共 20 张本地参考图，其中 10 张带 MP4 动图。
@@ -141,7 +149,7 @@ MVP 闭环：
 
 ### 下一步
 
-执行 Sprint 6：流式对话与 Tool Calling。路线见 [docs/09-development-roadmap.md](docs/09-development-roadmap.md)。
+执行 Sprint 7：Memory 与 RAG。路线见 [docs/09-development-roadmap.md](docs/09-development-roadmap.md)。
 
 ### 开发环境迁移：DeepSeek Harness — 已完成（2026-11-28）
 
@@ -161,7 +169,7 @@ trailmate-server（单服务）
    ├── gear      装备与行前准备        [已完成]
    ├── adventure 旅程、行动、状态机    [已完成]
    ├── event     任务、事件、NPC 静态资料 [已完成]
-   └── ai        AI 状态、领队问答、建议与降级 [已完成]
+   └── ai        AI 状态、流式领队、只读工具、建议与降级 [已完成]
    │
    └── MyBatis-Plus → MySQL 8
 ```
@@ -180,11 +188,11 @@ trailmate-server（单服务）
 | 5 | AI 基础 | ChatClient、领队、结构化输出、降级 | 已完成 |
 | 体验补强 | 路线相册 | V6 地点图片、路线地图、到达点亮、动图 | 已完成 |
 | 体验补强 | 动作萌图 | 非地点动作卡、萌图缩略图、身心调节文案 | 已完成 |
-| 6 | 流式与工具 | SSE、只读 Tool Calling | 下一步 |
-| 7 | Memory 与 RAG | 对话记忆、知识库检索 | 计划 |
+| 6 | 流式与工具 | SSE、只读 Tool Calling、超时与断连 | 已完成 |
+| 7 | Memory 与 RAG | 对话记忆、知识库检索 | 下一步 |
 | 8 | 体验与上线 | 移动端、成就、性能、安全 | 计划 |
 
-MVP 已于 Sprint 4 完成验收（2026-11-27）；Sprint 5 AI 基础版已完成，AI 是增强项，不阻塞 MVP。
+MVP 已于 Sprint 4 完成验收（2026-11-27）；Sprint 5-6 AI 基础与流式工具已完成，AI 是增强项，不阻塞 MVP。
 
 ## 7. 红线
 

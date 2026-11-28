@@ -10,14 +10,17 @@ import com.trailmate.ai.dto.response.LeaderChatResponse;
 import com.trailmate.ai.rule.AiCapability;
 import com.trailmate.ai.rule.AiFallbacks;
 import com.trailmate.ai.service.AiLeaderService;
+import com.trailmate.ai.service.AiLeaderStreamService;
 import com.trailmate.ai.support.AiAvailability;
 import com.trailmate.common.api.Result;
 import jakarta.validation.Valid;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.Arrays;
 
@@ -30,16 +33,21 @@ import java.util.Arrays;
 public class AiController {
 
     private final AiLeaderService aiLeaderService;
+    private final AiLeaderStreamService aiLeaderStreamService;
     private final AiAvailability aiAvailability;
 
     /**
      * 创建 AI 接口控制器。
      *
-     * @param aiLeaderService AI 能力编排服务
-     * @param aiAvailability  模型可用性判断
+     * @param aiLeaderService       AI 能力编排服务
+     * @param aiLeaderStreamService AI 领队 SSE 流式服务
+     * @param aiAvailability        模型可用性判断
      */
-    public AiController(AiLeaderService aiLeaderService, AiAvailability aiAvailability) {
+    public AiController(AiLeaderService aiLeaderService,
+                        AiLeaderStreamService aiLeaderStreamService,
+                        AiAvailability aiAvailability) {
         this.aiLeaderService = aiLeaderService;
+        this.aiLeaderStreamService = aiLeaderStreamService;
         this.aiAvailability = aiAvailability;
     }
 
@@ -68,6 +76,20 @@ public class AiController {
     @PostMapping("/leader/chat")
     public Result<LeaderChatResponse> leaderChat(@Valid @RequestBody LeaderChatRequest request) {
         return Result.success(aiLeaderService.leaderChat(StpUtil.getLoginIdAsLong(), request));
+    }
+
+    /**
+     * AI 领队流式问答（需登录）：以 SSE 输出 meta/tool/delta/done 事件。
+     *
+     * <p>身份由 SaToken 获取后传给服务端工具上下文；问题为空或超长时由服务在
+     * 已建立的流内返回固定降级说明，不调用模型，也不修改任何游戏状态。</p>
+     *
+     * @param request 用户单轮问题（可为空，由服务统一拒绝）
+     * @return SSE 发射器
+     */
+    @PostMapping(value = "/leader/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter leaderStream(@RequestBody(required = false) LeaderChatRequest request) {
+        return aiLeaderStreamService.streamLeaderChat(StpUtil.getLoginIdAsLong(), request);
     }
 
     /**

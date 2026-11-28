@@ -1,6 +1,6 @@
 # 10 — API 与游戏状态设计
 
-> 状态：当前 API 已实现至 Sprint 5（AI 基础接入）与路线节点相册体验补强 · 最后更新：2026-11-27
+> 状态：当前 API 已实现至 Sprint 6（AI 流式与只读工具）与路线节点相册体验补强 · 最后更新：2026-11-28
 
 ## 1. 通用约定
 
@@ -365,7 +365,7 @@ ACTIVE/PAUSED → ABORTED，记录 `endedAt`、`endReason`（默认 `user_abort`
 
 ### 4.9 AI 接口（Sprint 5 已实现）
 
-所有 AI 接口均需登录；只读取旅程与装备上下文，不修改游戏状态。未配置 `AI_API_KEY` 时返回 `degraded=true` 与固定安全文案，并照常写入 `ai_call_log`（`status=DEGRADED`）。
+所有 AI 接口均需登录；只读取旅程与装备上下文，不修改游戏状态。未配置 `AI_API_KEY` 时返回 `degraded=true` 与固定安全文案，并照常写入 `ai_call_log`（`status=DEGRADED`）。流式领队接口见 4.11。
 
 `GET /api/ai/status`：AI 可用性与能力列表。
 
@@ -414,6 +414,53 @@ ACTIVE/PAUSED → ABORTED，记录 `endedAt`、`endReason`（默认 `user_abort`
 - `JourneyRouteNodeResponse`：包含完整地点和 `visited`、`current`、`explored` 三个服务端状态。
 - 相册路径指向前端 `public/scenes/...` 静态资源，不新增二进制入库或第三方热链。
 - 本地照片为游戏意境参考，响应不宣称为实际地点实时或实景记录；前端必须持续展示该标注。
+
+### 4.11 AI 领队 SSE 流式接口（Sprint 6 已实现）
+
+`POST /api/ai/leader/stream`（需登录，`Accept: text/event-stream, application/json`）
+
+```json
+{ "message": "我现在体力还剩多少？接下来能做什么？" }
+```
+
+- 成功返回 `200 text/event-stream`，按 `meta →（tool）→ delta → done` 顺序输出。
+- 问题为空、超过 500 字或身份无效时仍返回 `200` SSE，但只输出 `meta` + `done`，`done.degraded=true`，不调用模型。
+- 未登录由 SaToken 拦截返回 HTTP 401 JSON。
+- 事件数据均为单行 JSON：
+
+```text
+event:meta
+data: {"model":"deepseek-chat","available":true,"safetyTip":"本体验为游戏化模拟……"}
+
+event:tool
+data: {"name":"getCurrentAdventureStatus","label":"当前旅程状态","ok":true}
+
+event:delta
+data: {"text":"你当前体力 "}
+
+event:done
+data: {"reply":"你当前体力 100/100……","degraded":false,"truncated":false,"safetyTip":"……","tools":["当前旅程状态"],"latencyMs":1972,"promptTokens":2111,"completionTokens":260,"error":null}
+```
+
+字段语义：
+
+- `meta.available=false` 表示模型未配置；后续 `done.degraded=true`，回复为固定安全文案。
+- `tool` 仅用于前端提示，不包含查询结果；工具本身由服务端执行并做归属校验。
+- `delta.text` 为增量展示；`done.reply` 是服务端校验（空白、长度 300 字）后的最终文本，客户端必须用它覆盖增量内容。
+- `done.truncated=true` 表示模型输出超长已截断；`done.error` 为可展示的安全错误说明（超时/中断/参数问题），不包含堆栈或供应商细节。
+- 流式空闲超时 15s、总时长默认 60s（`trailmate.ai.stream-timeout-seconds`）；客户端断开后服务端取消模型订阅，不改变游戏状态。
+- 本接口不接收 `instanceId`，工具始终以当前登录用户的进行中旅程为准；非本人无法通过参数读取他人数据。
+
+只读工具（Spring AI `ToolContext` 注入 `userId`，模型不可见）：
+
+| 工具 | 入参 | 说明 |
+|---|---|---|
+| `getCurrentAdventureStatus` | 无 | 当前旅程状态、任务与叙事 |
+| `getAvailableActions` | 无 | 当前候选行动 |
+| `getGearChecklist` | 无 | 当前用户装备完成度与缺失项 |
+| `getSceneInformation` | `sceneCode` | 场景介绍、难度、安全提示、地点列表；编码仅允许 `^[a-z][a-z0-9_]{0,39}$` |
+
+工具只调用查询 Service，不写库；非法编码返回 `INVALID_SCENE_CODE`，不存在场景返回 `SCENE_NOT_FOUND`，内部异常返回 `QUERY_FAILED`，均不向模型暴露内部细节。
 
 ## 5. 游戏状态与行动规则（首版基线）
 
@@ -466,11 +513,12 @@ ACTIVE/PAUSED → ABORTED，记录 `endedAt`、`endReason`（默认 `user_abort`
 
 ## 7. AI 接口设计原则
 
-- Sprint 5 已实现四个 AI 接口（见 4.9）：状态、领队问答、装备建议、旅程解读。
+- Sprint 5 已实现四个 AI 接口（见 4.9）：状态、领队问答、装备建议、旅程解读；Sprint 6 增加 SSE 流式领队接口（4.11）。
 - AI 对话接口独立于行动接口，不接收状态修改参数。
 - 只传最小必要上下文（见 06-spring-ai-design.md）。
 - 模型不可用时返回 `degraded=true` 与兜底文案，不改变游戏状态；每次调用写 `ai_call_log`。
-- Sprint 6 增加 SSE 流式输出与只读工具；工具不能写库，行动执行仍走普通行动 API。
+- Sprint 6 的只读工具在服务端校验登录态、归属与参数，工具不能写库；行动执行仍走普通行动 API。
+- 流式接口的 `done.reply` 是服务端最终校验结果；客户端不得把 `delta` 拼接结果作为权威数据。
 
 ## 8. 变更策略
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
@@ -21,12 +21,12 @@ import JourneyRouteMap from '@/components/adventure/JourneyRouteMap.vue'
 import LocationGallery from '@/components/adventure/LocationGallery.vue'
 import { actionMoment } from '@/data/actionMoments'
 import {
-  chatWithLeader,
   fetchAiStatus,
   fetchGearAdvice,
+  streamLeaderChat,
   type AiStatus,
+  type AiStreamTool,
   type GearAdvice,
-  type LeaderChatResult,
 } from '@/api/ai'
 
 const route = useRoute()
@@ -62,10 +62,16 @@ const lifecycleLoading = ref(false)
 
 const aiStatus = ref<AiStatus | null>(null)
 const chatMessage = ref('')
-const chatResult = ref<LeaderChatResult | null>(null)
+const chatReply = ref('')
+const chatSafetyTip = ref('')
+const chatError = ref('')
+const chatDegraded = ref(false)
+const chatTruncated = ref(false)
+const chatTools = ref<AiStreamTool[]>([])
+const chatStreaming = ref(false)
 const gearAdvice = ref<GearAdvice | null>(null)
-const chatLoading = ref(false)
 const gearLoading = ref(false)
+let chatAbortController: AbortController | null = null
 
 const aiAvailable = computed(() => aiStatus.value?.available === true)
 
@@ -418,23 +424,84 @@ async function loadAiStatus() {
 }
 
 /**
- * 向 AI 领队发送当前输入并展示服务端回复。
+ * 流式向 AI 领队提问：增量展示文本，done 事件到达后用服务端最终文本覆盖。
  *
- * 问题为空或已有请求进行中时不会重复提交；成功后清空输入框。
+ * 停止生成或组件卸载时通过 AbortController 取消请求；失败时只提示，
+ * 不影响旅程状态与已有行动。
  */
 async function askLeader() {
   const message = chatMessage.value.trim()
-  if (!message || chatLoading.value) return
-  chatLoading.value = true
+  if (!message || chatStreaming.value) return
+  chatStreaming.value = true
+  chatReply.value = ''
+  chatSafetyTip.value = ''
+  chatError.value = ''
+  chatDegraded.value = false
+  chatTruncated.value = false
+  chatTools.value = []
+  const controller = new AbortController()
+  chatAbortController = controller
+  let doneReceived = false
   try {
-    chatResult.value = await chatWithLeader(message)
-    chatMessage.value = ''
+    await streamLeaderChat(
+      message,
+      {
+        onMeta: (meta) => {
+          chatSafetyTip.value = meta.safetyTip
+          if (!meta.available) chatDegraded.value = true
+        },
+        onTool: (tool) => {
+          if (!chatTools.value.some((item) => item.name === tool.name)) {
+            chatTools.value.push(tool)
+          }
+        },
+        onDelta: (delta) => {
+          chatReply.value += delta.text
+        },
+        onDone: (done) => {
+          doneReceived = true
+          chatReply.value = done.reply
+          chatSafetyTip.value = done.safetyTip
+          chatDegraded.value = done.degraded
+          chatTruncated.value = done.truncated
+          chatError.value = done.error ?? ''
+          for (const label of done.tools) {
+            if (!chatTools.value.some((item) => item.label === label)) {
+              chatTools.value.push({ name: label, label, ok: true })
+            }
+          }
+        },
+      },
+      controller.signal,
+    )
+    if (!doneReceived && !controller.signal.aborted) {
+      chatError.value = '流式响应未完整结束，请重试。'
+    } else if (doneReceived) {
+      chatMessage.value = ''
+    }
   } catch (err) {
-    ElMessage.error(err instanceof Error ? err.message : 'AI 领队暂时不可用')
+    if (controller.signal.aborted) {
+      chatError.value = '已停止生成。'
+    } else {
+      chatError.value = err instanceof Error ? err.message : 'AI 领队暂时不可用'
+      ElMessage.error(chatError.value)
+    }
   } finally {
-    chatLoading.value = false
+    chatStreaming.value = false
+    if (chatAbortController === controller) chatAbortController = null
   }
 }
+
+/**
+ * 停止当前流式生成；已收到的增量文本保留，服务端不会因此修改任何游戏状态。
+ */
+function stopLeader() {
+  chatAbortController?.abort()
+}
+
+onBeforeUnmount(() => {
+  chatAbortController?.abort()
+})
 
 /**
  * 请求装备建议并展示模型建议或规则降级结果。
@@ -551,24 +618,58 @@ onMounted(() => {
             :rows="2"
             maxlength="500"
             show-word-limit
+            :disabled="chatStreaming"
             placeholder="问问领队：接下来怎么走？"
           />
-          <el-button
-            type="primary"
-            :loading="chatLoading"
-            :disabled="!chatMessage.trim()"
-            @click="askLeader"
-          >
-            向领队提问
-          </el-button>
+          <div class="ai-chat-actions">
+            <el-button
+              v-if="chatStreaming"
+              type="danger"
+              plain
+              @click="stopLeader"
+            >
+              停止生成
+            </el-button>
+            <el-button
+              v-else
+              type="primary"
+              :disabled="!chatMessage.trim()"
+              @click="askLeader"
+            >
+              向领队提问
+            </el-button>
+          </div>
         </div>
-        <div v-if="chatResult" class="ai-reply">
+        <div v-if="chatTools.length" class="ai-tools">
+          <span class="ai-tools-label">已查询</span>
+          <el-tag
+            v-for="tool in chatTools"
+            :key="tool.name"
+            size="small"
+            :type="tool.ok ? 'success' : 'danger'"
+            round
+          >
+            {{ tool.label }}{{ tool.ok ? '' : '（失败）' }}
+          </el-tag>
+        </div>
+        <div v-if="chatReply || chatError || chatStreaming" class="ai-reply">
           <div class="ai-reply-head">
             <strong>领队回复</strong>
-            <el-tag v-if="chatResult.degraded" size="small" type="warning" round>降级</el-tag>
+            <el-tag v-if="chatDegraded" size="small" type="warning" round>降级</el-tag>
+            <el-tag v-else-if="chatStreaming" size="small" type="info" round>生成中</el-tag>
+            <el-tag v-if="chatTruncated" size="small" type="info" round>已截断</el-tag>
           </div>
-          <p>{{ chatResult.reply }}</p>
-          <p class="ai-tip">{{ chatResult.safetyTip }}</p>
+          <p class="ai-reply-text">
+            {{ chatReply }}<span v-if="chatStreaming" class="ai-cursor">▍</span>
+          </p>
+          <el-alert
+            v-if="chatError"
+            :title="chatError"
+            type="warning"
+            :closable="false"
+            show-icon
+          />
+          <p v-if="chatSafetyTip" class="ai-tip">{{ chatSafetyTip }}</p>
         </div>
         <div class="ai-gear">
           <el-button plain :loading="gearLoading" @click="loadGearAdvice">获取装备建议</el-button>
@@ -1282,6 +1383,39 @@ h1 {
 
 .ai-chat .el-textarea {
   flex: 1;
+}
+
+.ai-chat-actions {
+  display: flex;
+  align-items: flex-end;
+}
+
+.ai-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+}
+
+.ai-tools-label {
+  font-size: 0.75rem;
+  color: #8a9a91;
+}
+
+.ai-reply-text {
+  white-space: pre-wrap;
+}
+
+.ai-cursor {
+  color: var(--tm-forest);
+  animation: ai-blink 1s step-end infinite;
+}
+
+@keyframes ai-blink {
+  50% {
+    opacity: 0;
+  }
 }
 
 .ai-reply,

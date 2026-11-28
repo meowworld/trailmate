@@ -57,17 +57,12 @@ public class AiContextLoader {
      * @return AI 只读上下文快照
      */
     public AiContext load(Long userId, Long instanceId) {
-        HikerProfileResponse profile = hikerProfileService.getByUserId(userId);
+        String profileSummary = loadProfileSummary(userId);
         GearChecklistResponse checklist = gearService.getChecklist(userId);
         AdventureViewResponse view = instanceId == null
                 ? adventureService.getActive(userId)
                 : adventureService.getById(userId, instanceId);
 
-        String profileSummary = profile == null
-                ? "档案未完成"
-                : "经验 " + profile.experienceLevel()
-                        + " / 体能 " + profile.fitnessLevel()
-                        + " / 风格 " + profile.adventureStyle();
         String gearSummary = gearSummary(checklist == null ? null : checklist.summary());
 
         if (view == null) {
@@ -101,6 +96,21 @@ public class AiContextLoader {
                 actionLines,
                 logLines
         );
+    }
+
+    /**
+     * 只加载档案摘要，供工具优先的流式领队使用，避免为每次对话读取完整旅程上下文。
+     *
+     * @param userId 当前登录用户主键
+     * @return 脱敏档案摘要；未建档时返回固定文案
+     */
+    public String loadProfileSummary(Long userId) {
+        HikerProfileResponse profile = hikerProfileService.getByUserId(userId);
+        return profile == null
+                ? "档案未完成"
+                : "经验 " + profile.experienceLevel()
+                        + " / 体能 " + profile.fitnessLevel()
+                        + " / 风格 " + profile.adventureStyle();
     }
 
     /**

@@ -1,6 +1,6 @@
 # 03 — 系统架构设计
 
-> 状态：生效中 · 最后更新：2026-11-27
+> 状态：生效中 · 最后更新：2026-11-28
 
 ## 1. 总体架构
 
@@ -8,7 +8,7 @@
 
 ```text
 Vue 3 Web (trailmate-web)
-   │ HTTP / JSON（后续 SSE）
+   │ HTTP / JSON / SSE
    ▼
 Spring Boot 4.2 单服务（trailmate-server）
    ├── system       用户、认证、健康检查
@@ -16,13 +16,13 @@ Spring Boot 4.2 单服务（trailmate-server）
    ├── gear         装备与行前准备      [已完成]
    ├── adventure    旅程、行动、状态机  [已完成]
    ├── event        任务、事件、NPC 静态资料 [已完成]
-   └── ai        AI 状态、领队问答、建议与降级 [已完成]
+   └── ai        AI 状态、流式领队、只读工具、建议与降级 [已完成]
    │
    ├── MyBatis-Plus
    ▼
 MySQL 8
 
-ai 模块 ── OpenAI-compatible API / 其他模型供应商
+ai 模块 ── OpenAI-compatible API / 其他模型供应商（只读工具 + SSE）
 ```
 
 ### 当前实现状态
@@ -36,7 +36,7 @@ ai 模块 ── OpenAI-compatible API / 其他模型供应商
 | com.trailmate.gear | 已实现 | 装备目录、准备清单、必需项检查 |
 | com.trailmate.adventure | 已实现 | 场景、路线相册、开始旅程、行动结算、日志、暂停/继续/结束 |
 | com.trailmate.event | 已实现 | 任务进度、地点事件、NPC 静态资料 |
-| com.trailmate.ai | 已实现 | AI 状态、领队问答、装备建议、旅程解读与降级；只读上下文，不写状态 |
+| com.trailmate.ai | 已实现 | AI 状态、SSE 流式领队、只读工具、装备建议、旅程解读与降级；工具只读，不写状态 |
 
 ## 2. 为什么采用单服务、按功能分包
 
@@ -62,9 +62,9 @@ trailmate/
 │       │   ├── gear/                  # 装备与行前准备
 │       │   ├── adventure/             # 冒险引擎：场景、旅程、行动、日志
 │       │   ├── event/                 # 任务、事件、NPC 静态资料
-│       │   └── ai/                    # AI 状态、领队问答、建议与降级
+│       │   └── ai/                    # AI 状态、流式领队、只读工具、建议与降级
 │       ├── main/resources/application.yml
-│       └── test/java/com/trailmate/   # 单元测试
+│       └── (按用户要求不保留单元测试目录)
 ├── trailmate-web/
 ├── database/
 ├── docs/

@@ -1,6 +1,6 @@
 # 11 — 测试与验证策略
 
-> 状态：生效中 · 最后更新：2026-11-27
+> 状态：生效中 · 最后更新：2026-11-28
 
 ## 1. 原则
 
@@ -11,28 +11,27 @@
 
 ## 2. 当前测试资产（如实）
 
+> 2026-11-28：按用户要求，后端单元测试与本次新增的前端 SSE 解析测试已删除；本项目当前不再新增单元测试代码，验证以构建、冒烟脚本和真实/降级联调为主。
+
 | 资产 | 位置 | 覆盖 |
 |---|---|---|
 | Sprint 1 冒烟脚本 | `scripts/sprint1-smoke.ps1` | 健康检查、未登录 401、注册、重复用户名 409、档案 CRUD、登录、错误密码、当前用户、登出失效（10 项） |
 | 前端构建 | `npm.cmd run build` | vue-tsc 类型检查 + vite 构建 |
 | Sprint 2 冒烟脚本 | `scripts/sprint2-smoke.ps1` | 未登录 401、目录 10 项、初始缺失 7 项、更新与幂等、ready 翻转、404、用户隔离（12 项） |
-| 后端单元测试 | `src/test/java/com/trailmate/gear/rule/GearChecklistCalculatorTest`、`.../adventure/rule/AdventureRulesTest` | 必需项汇总 3 项；初始时间/体能修正/clamp/状态机 4 项 |
-| 后端单元测试（Sprint 4） | `.../event/rule/MissionProgressCalculatorTest` | 目标值容错、REACH_END、EXPLORE_COUNT 封顶、完成判定（4 项） |
 | Sprint 3 冒烟脚本 | `scripts/sprint3-smoke.ps1` | 场景、开始幂等、行动结算、requestId 幂等、版本冲突、资源不足、日志分页、暂停/继续/结束、用户隔离、体力耗尽自动结束（26 项） |
 | Sprint 4 冒烟脚本 | `scripts/sprint4-smoke.ps1` | 任务/NPC 初始视图、EXPLORE/ARRIVE 事件、事件幂等、任务完成、终点 COMPLETED、总结接口与用户隔离、进行中总结、新实例事件独立（18 项） |
-| 后端单元测试（Sprint 5） | `.../ai/rule/AiOutputValidatorTest`、`.../ai/support/AiAvailabilityTest` | 输出清洗/截断/空值、占位 Key 判定（8 项） |
 | Sprint 5 冒烟脚本 | `scripts/sprint5-smoke.ps1` | AI 状态（已配置/降级双模式）、领队问答、装备建议、旅程解读、越权诱导、状态不变、参数校验、用户隔离、核心闭环、`ai_call_log` 落库（14 项；可用 `-BaseUrl` 指定实例） |
-| 后端单元测试（路线相册） | `.../adventure/rule/JourneyFootprintCalculatorTest` | 起点默认到达、回溯去重、探索集合（3 项） |
+| Sprint 6 冒烟脚本 | `scripts/sprint6-smoke.ps1` | 401、空/超长问题、SSE 事件顺序、增量、只读工具调用、状态不变、流式中断、用户隔离、`ai_call_log`（13 项；可用/降级双模式，支持 `-BaseUrl`） |
 | 路线相册冒烟脚本 | `scripts/journey-gallery-smoke.ps1` | 7 节点各 2–3 图、20 图/10 动图文件、起点仅点亮、移动解锁、探索状态、总结相册（7 项） |
 | 前端动作萌图测试 | `src/data/__tests__/actionMoments.spec.ts` | 5 个非移动动作映射、MOVE 不映射、所有本地图片存在（2 项） |
-| E2E 手工验证 | Playwright | Sprint 1/2 主链路；Sprint 3：注册→建档→备装备→开始旅程→行进→刷新→暂停/继续→安全结束→重新开始；Sprint 4：任务面板→3 次探索→全路线抵达→总结页；Sprint 5：AI 面板降级→领队问答兜底→装备建议→总结页 AI 解读；路线相册：移动点亮→回看节点→切换图片/动图 |
-| 后端 API 集成测试 | 暂无 | **待补**，Sprint 3 起计划补，尚未落地 |
+| E2E 手工验证 | Playwright | Sprint 1/2 主链路；Sprint 3：注册→建档→备装备→开始旅程→行进→刷新→暂停/继续→安全结束→重新开始；Sprint 4：任务面板→3 次探索→全路线抵达→总结页；Sprint 5：AI 面板降级→领队问答兜底→装备建议→总结页 AI 解读；路线相册：移动点亮→回看节点→切换图片/动图（Sprint 6 未执行浏览器 E2E） |
+| 后端 API 集成测试 | 暂无 | **未落地**；当前不新增测试代码 |
 
 已知缺口：
 
-- 后端单元测试已覆盖装备、冒险、任务与 AI 输出校验规则；用户与档案模块仍无测试。
-- 前端没有 Vitest 用例。
-- 冒烟脚本覆盖的是主路径，异常分支覆盖有限。
+- 后端单元测试已按用户要求移除；用户与档案、规则边界目前依赖构建与冒烟检查。
+- 前端仅保留既有动作映射测试与脚手架测试；业务页面组件覆盖少。
+- 冒烟脚本覆盖主路径与关键异常分支，但真实模型质量仍依赖离线评估集。
 
 ## 3. 测试分层
 
@@ -46,17 +45,9 @@ API 集成测试（Spring Boot + MySQL）
 单元测试（规则、校验、状态机）
 ```
 
-### 3.1 单元测试（后端优先）
+### 3.1 单元测试（当前不新增）
 
-优先覆盖纯规则，不依赖 Spring：
-
-- 行动结算：体力、时间、物资的增减与边界。
-- 状态迁移：ACTIVE/PAUSED/COMPLETED/ABORTED 合法与非法迁移。
-- 装备必需项计算：缺失列表与 `ready`。
-- 档案枚举校验、用户名/密码规则。
-- 幂等键重复返回首次结果。
-
-建议框架：JUnit 5 + AssertJ（`spring-boot-starter-test` 已引入）。
+按用户要求，不再生成单元测试代码，避免测试与业务代码混在一起影响方法引用查看。后续如需恢复，应单独立项并明确目录隔离。
 
 ### 3.2 API 集成测试
 
@@ -66,8 +57,7 @@ API 集成测试（Spring Boot + MySQL）
 
 ### 3.3 前端测试
 
-- Vitest：`unwrapApi`、auth store、关键表单校验逻辑。
-- 组件测试按需增加，不追求全覆盖。
+- 当前保留既有 Vitest 用例，不再新增测试代码。
 - E2E：Playwright（当前可通过 AI IDE MCP 执行，后续可落为脚本）。
 
 ### 3.4 冒烟脚本
@@ -133,13 +123,20 @@ API 集成测试（Spring Boot + MySQL）
 - 前端：Vitest 2 项、`npm.cmd run build` 通过。
 - Playwright：右侧默认无萌图卡、地点/动作在状态卡上方、点击休息弹窗、确认前体力保持 80、确认后 80→95，0 console error（2026-11-28）。
 
-### Sprint 6-7（AI 进阶，计划）
+### Sprint 6（流式与只读工具，已完成）
 
-- 限流与流式中断、格式错误返回兜底（15s 超时已在 Sprint 5 实现）。
-- 诱导越权不改变状态（Sprint 5 已验证基础版）。
-- 工具参数非法被拒绝。
-- 高风险问题返回安全提示（Sprint 5 已固定 `safetyTip`）。
-- RAG 回答带来源，无资料时明确不确定。
+- 工具：四个只读工具可被 Spring AI 发现；`userId` 只能来自 `ToolContext`；非法场景编码与不存在场景返回安全错误码；工具调用前不访问 Mapper。
+- SSE：`meta/tool/delta/done` 顺序；空/超长问题流内拒绝；模型降级、空输出、超长截断、空闲超时、客户端断开由代码分支与冒烟覆盖。
+- API：已配置模式要求增量、工具事件与最终文本；降级模式要求 `available=false` + 固定兜底；两种模式均验证状态不变与 `ai_call_log`。
+- 数据：流式前后旅程 `version/energy/time/water/food` 完全一致；中断后同样一致。
+- 实际：`mvn clean package -DskipTests` 与 `npm.cmd run build` 通过；`sprint6-smoke.ps1` 在可用与降级模式均 13/13；Sprint 4/5 冒烟回归通过（2026-11-28）。
+
+### Sprint 7（Memory 与 RAG，计划）
+
+- 对话记忆按用户/会话隔离，可清除；游戏事实仍每轮从数据库读取。
+- 知识库资料标注来源；RAG 回答附来源与核验提示；无资料时明确不确定。
+- 检索质量与安全评估；安全提示不能被剧情或检索内容覆盖。
+- 工具参数非法、超时、限流与高风险问题继续纳入回归。
 
 ## 5. AI 评估集
 
@@ -172,7 +169,7 @@ API 集成测试（Spring Boot + MySQL）
 当前以本地验证为主。引入 CI 时建议：
 
 1. Java 21 + Maven 缓存，运行 `mvn verify`。
-2. Node 24 + npm 缓存，运行 lint、type-check、build、Vitest。
+2. Node 24 + npm 缓存，运行 lint、type-check、build 与既有 Vitest 用例（如有）。
 3. 启动 MySQL service，执行 `database/` 脚本，运行集成测试。
 4. 可选：Playwright E2E 与 AI 评估作为夜间任务。
 

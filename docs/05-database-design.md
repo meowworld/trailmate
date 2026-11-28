@@ -1,6 +1,6 @@
 # 05 — 数据库设计
 
-> 状态：生效中 · 最后更新：2026-11-27
+> 状态：生效中 · 最后更新：2026-11-28
 > 当前版本：V1-V6 已执行。
 
 ## 1. 数据库原则
@@ -326,7 +326,7 @@ V4 已执行（2026-11-27），可重复执行：
 | id | BIGINT UNSIGNED | PK | 主键 |
 | user_id | BIGINT UNSIGNED | NOT NULL, FK | 用户 |
 | instance_id | BIGINT UNSIGNED | NULL | 关联旅程实例 |
-| capability | VARCHAR(30) | NOT NULL | LEADER_CHAT / GEAR_ADVICE / JOURNEY_SUMMARY |
+| capability | VARCHAR(30) | NOT NULL | LEADER_CHAT / GEAR_ADVICE / JOURNEY_SUMMARY（Sprint 6 流式领队复用 LEADER_CHAT） |
 | model | VARCHAR(100) | NOT NULL | 模型名；未配置时为 `inactive` |
 | duration_ms | INT | NOT NULL | 调用耗时（毫秒） |
 | prompt_chars / reply_chars | INT | NULL | 输入/输出字符数，不保存原文 |

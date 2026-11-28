@@ -1,6 +1,6 @@
 # 06 — Spring AI 设计与学习路线
 
-> 状态：Sprint 5 基础版已实现（无流式/Tool/Memory）· 最后更新：2026-11-27
+> 状态：Sprint 6 流式对话与只读 Tool Calling 已实现 · 最后更新：2026-11-28
 
 ## 1. AI 在 TrailMate 中的定位
 
@@ -66,15 +66,17 @@ ai 模块应用服务
 
 | 工具 | 入参 | 返回 |
 |---|---|---|
-| `getCurrentAdventureStatus` | 无（从登录态取） | 当前状态摘要 |
-| `getAvailableActions` | 无 | 当前允许的行动列表 |
-| `getGearChecklist` | 无 | 装备准备情况 |
-| `getSceneInformation` | `sceneCode` | 场景静态介绍 |
+| `getCurrentAdventureStatus` | 无 | 当前旅程状态摘要（场景、地点、体力、时间、物资、任务） |
+| `getAvailableActions` | 无 | 当前允许的候选行动列表 |
+| `getGearChecklist` | 无 | 当前用户装备准备情况与缺失项 |
+| `getSceneInformation` | `sceneCode` | 场景静态介绍、难度、安全提示与地点列表 |
 
 约束：
 
-- 工具内部再次校验登录态与资源归属。
-- 入参必须白名单与长度限制；不接受 SQL、表名、路径。
+- `userId` 由服务端通过 Spring AI `ToolContext` 注入，不作为工具参数暴露给模型；模型无法指定或伪造其他用户。
+- 工具内部再次校验登录态、资源归属与参数白名单；场景编码仅允许小写字母、数字、下划线，最长 40 位。
+- 工具只依赖 `AdventureService`、`GearService`、`SceneService` 的查询方法，不持有 Mapper、不执行 SQL、不写库。
+- 工具异常统一转换为 `UNAUTHORIZED`、`INVALID_SCENE_CODE`、`SCENE_NOT_FOUND`、`QUERY_FAILED` 等安全错误码，不返回堆栈或内部细节。
 - 若未来允许行动建议，工具只返回候选行动，用户确认后由普通业务 API 重新校验执行。
 - 不提供 `updatePlayerState`、通用 SQL、文件系统或网络访问工具。
 
@@ -92,6 +94,8 @@ ai 模块应用服务
 |---|---|
 | 未配置 API Key | AI 面板显示降级提示，三个能力返回固定兜底，核心功能正常 |
 | 模型超时 | 默认 15s（`trailmate.ai.timeout-seconds`），返回固定兜底提示 |
+| 流式空闲超时 | 超过 15s 没有新 chunk，取消模型订阅并返回固定兜底 |
+| 流式总时长 | 默认 60s（`trailmate.ai.stream-timeout-seconds`），到点取消订阅并结束 SSE |
 | 限流 / 5xx | 重试最多 1 次，仍失败则降级 |
 | 输出校验失败 | 返回通用安全提示，记录原因 |
 | 普通行动结算 | 永不调用模型 |
@@ -134,9 +138,9 @@ ai 模块应用服务
 |---|---|---|---|
 | 1 | ChatClient / ChatModel | AI 领队基础聊天 | 5 |
 | 2 | Prompt / Structured Output | 装备建议、旅程总结 | 5 |
-| 3 | Streaming / SSE | 实时剧情输出 | 6 |
+| 3 | Streaming / SSE | 实时剧情输出 | 6（已完成） |
 | 4 | Chat Memory / Advisors | NPC 连续对话 | 7 |
-| 5 | Tool Calling | 查询当前旅程和装备 | 6 |
+| 5 | Tool Calling | 查询当前旅程和装备 | 6（已完成） |
 | 6 | Embedding / VectorStore | 户外知识向量索引 | 7 |
 | 7 | RAG | 基于资料回答并引用来源 | 7 |
 | 8 | Observability / Evaluation | 质量、延迟、Token、成本监控 | 8 |
@@ -183,3 +187,51 @@ logging:
 - `SimpleLoggerAdvisor` 在实际模型调用时输出 `ChatClientRequest` 与 `ChatResponse`，包括 System/User Prompt 和模型 Completion。
 - 日志仅在模型实际调用时生效；未配置 Key 的降级路径不会调用模型，只会继续写 `ai_call_log`。
 - Prompt 与 Completion 可能包含用户问题及只读旅程上下文，Spring AI 启动时也会输出敏感信息风险警告。开发环境可开启以便排查；生产环境应默认关闭，或通过受控日志采集、访问权限与脱敏策略处理，不能将完整内容作为普通业务日志长期保存。
+
+## 13. Sprint 6 实现记录（2026-11-28）
+
+### 13.1 流式接口与事件协议
+
+`POST /api/ai/leader/stream`（需登录，`text/event-stream`）按顺序输出：
+
+| 事件 | 数据 | 说明 |
+|---|---|---|
+| `meta` | `{model, available, safetyTip}` | 首事件，说明模型状态 |
+| `tool` | `{name, label, ok}` | 工具调用提示，只含名称/标签/成功标记，不含查询结果 |
+| `delta` | `{text}` | 增量文本，前端追加显示 |
+| `done` | `{reply, degraded, truncated, safetyTip, tools, latencyMs, promptTokens, completionTokens, error}` | 最终事件；`reply` 是服务端校验后的权威文本，客户端必须覆盖增量内容 |
+
+- 问题为空、超过 500 字或用户身份无效时，只输出 `meta` + `done`，不调用模型，`done.degraded=true`。
+- 模型不可用、空闲超时、总超时、异常或空输出时，`done.reply` 为固定安全兜底并记录 `ai_call_log`。
+- 客户端断开时停止模型订阅，记录 `DEGRADED/client-disconnected`，不发送错误堆栈。
+- 原有 `POST /api/ai/leader/chat` 保留，继续服务非流式调用；两者共用 `LEADER_CHAT` 能力与调用日志。
+- 实现集中在一个 `AiLeaderStreamService`：`SseEmitter` + 虚拟线程 + Reactor `blockLast` 直接发送事件；`meta/tool/delta` 使用简单 `Map`，只有最终 `done` 使用 `AiStreamDone`，不再维护 Sink、断连异常和多余事件 DTO 层次。
+
+### 13.2 工具与提示词
+
+- `LeaderReadOnlyTools` 提供四个 `@Tool` 方法；`ChatClient` 通过 `.tools(...)` 注册，`.toolContext(...)` 注入 `userId` 与本次调用记录器。
+- 流式 System Prompt 要求“涉及状态/行动/装备/场景事实必须先查工具”；流式 User Prompt 只带脱敏档案摘要与问题，不预置旅程事实，避免模型绕过工具。
+- 非流式领队问答同样注册只读工具，但保留原有上下文；工具仅作为补充查询能力。
+- `LeaderToolCallRecorder` 使用并发队列把工具调用摘要传回 SSE 线程；不记录查询结果。
+- 场景编码正则 `^[a-z][a-z0-9_]{0,39}$`；非法编码在进入 Service 前拒绝，不产生 SQL 或路径访问。
+
+### 13.3 前端体验
+
+- `streamLeaderChat` 使用 `fetch + ReadableStream`（而非 EventSource，以支持 POST 与 Bearer 头）解析 SSE。
+- 冒险页 AI 面板增量显示、展示“已查询”工具标签、支持停止生成、显示降级/截断/错误状态；`done` 到达后用最终文本覆盖。
+- 页面卸载或点击停止时通过 `AbortController` 取消请求；中断不影响任何游戏状态。
+- 原 JSON 接口仍保留，供兼容与降级排查使用。
+
+### 13.4 验证结果
+
+- 按用户要求，后端单元测试与本次新增的 SSE 解析测试已移除，项目不再维护测试代码；验证以构建、冒烟脚本和真实/降级联调为准。
+- `scripts/sprint6-smoke.ps1` 13 项在已配置 DeepSeek 与降级（`inactive`）两种模式均通过（`SPRINT6_SMOKE_OK`）：401、空问题、超长问题、事件顺序、增量、工具调用、状态不变、流式中断、用户隔离、`ai_call_log` 落库。
+- 后端 `mvn clean package -DskipTests` 通过；前端 `npm.cmd run build` 通过；本次 DSH 会话未执行浏览器 E2E（环境未安装 Playwright）。
+- 真实 DeepSeek 调用验证：模型在回答“体力/时间/物资”前调用了 `getCurrentAdventureStatus` 与 `getAvailableActions`，SSE 输出 `tool` 事件与最终文本；调用前后旅程版本、体力、时间、物资均未变化。
+
+### 13.5 明确不做
+
+- 对话记忆、Advisor 持久化与 RAG（Sprint 7）。
+- NPC 长期记忆与知识库引用。
+- 由模型直接执行行动或写库；行动仍只能走普通行动 API。
+- 多轮流式上下文拼接与并发会话管理（当前为单轮问答）。

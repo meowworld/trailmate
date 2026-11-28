@@ -47,13 +47,13 @@ dsh.cmd web --no-open --port 18082
 
 ## 3. 当前产品状态
 
-- Sprint 0–5 已完成。
+- Sprint 0–6 已完成。
 - 冒险核心闭环、任务/事件/NPC、旅程总结、Spring AI 基础降级均已实现。
 - 海子沟路线相册已完成：V6 地点图片表、7 节点 20 张 WebP、10 个 MP4、到达点亮、总结页缩略图。
 - 冒险页采用三栏：左侧路线、中央地点相册、右侧下一步选择。
 - 右侧地点移动在上，身心动作在下，当前位置和资源状态卡在底部。
 - 非移动动作默认隐藏萌图；点击后弹窗，确认执行才调用动作接口。
-- 当前下一步产品开发仍为 Sprint 6：流式对话与只读 Tool Calling。
+- 当前 Sprint 6（流式对话与只读 Tool Calling）已完成；下一步产品开发为 Sprint 7：Memory 与 RAG。
 
 ## 4. 架构与不可变边界
 
@@ -113,6 +113,7 @@ npm.cmd run test:unit -- --run
 npm.cmd run build
 
 cd ..
+powershell -ExecutionPolicy Bypass -File scripts/sprint6-smoke.ps1
 powershell -ExecutionPolicy Bypass -File scripts/journey-gallery-smoke.ps1
 ```
 
@@ -129,15 +130,18 @@ powershell -ExecutionPolicy Bypass -File scripts/journey-gallery-smoke.ps1
 
 ## 8. 最近验证证据
 
-- 后端：`mvn clean install` 成功，22 项测试通过。
+- 后端：`mvn clean package -DskipTests` 成功；按用户要求，后端单元测试已删除。
 - 前端：`npm.cmd run build` 成功，仅保留 Element Plus chunk 体积警告。
-- 前端单测：Vitest 2 个文件、3 项测试通过。
+- 测试代码：后端单元测试与本次新增的 SSE 解析测试已移除，项目不再维护测试代码。
 - 路线相册冒烟：7/7 通过。
 - Sprint 4 主链路回归：18/18 通过。
+- Sprint 5 回归：14/14 通过。
+- Sprint 6 冒烟：可用与降级两种模式均 13/13 通过（`SPRINT6_SMOKE_OK`）。
 - Playwright：
   - 7 节点路线、到达点亮、左右切图和 MP4 播放正常。
   - 三栏布局中路线/相册/动作联动正常。
   - 动作弹窗默认隐藏，点击休息后弹窗；确认前体力不变，确认后 80→95。
+  - Sprint 6 前端未执行浏览器 E2E（本机未安装 Playwright）；已用 `npm.cmd run build` 与后端 SSE 联调验证。
   - 浏览器 console error 为 0。
 
 ## 9. Codex 相关会话
@@ -152,13 +156,19 @@ DeepSeek Harness 目前没有官方 Codex 会话导入命令。本文件是新 D
 
 首次 DSH 会话已于 2026-11-28 完成，模型用时约 25 秒，明确确认以下约束：未修改文件、未启动服务、未连接数据库、未读取或输出密钥。
 
-## 10. 迁移后第一项任务
+## 10. 迁移后任务进展
 
-从 Sprint 6 开始：
+Sprint 6 已于 2026-11-28 完成：
 
-- SSE 流式对话。
-- 只读工具：当前状态、可用行动、装备清单、场景信息。
-- 工具权限、参数、状态白名单与越权测试。
-- 流式中断不得改变游戏状态。
+- `POST /api/ai/leader/stream` SSE 流式对话，`meta/tool/delta/done` 事件。
+- 四个只读工具与 `ToolContext` 权限注入；空/超长问题、非法场景编码与异常参数拒绝。
+- 空闲/总时长超时、客户端断开取消、`ai_call_log` 记录与状态不变验证。
+- 前端流式 AI 面板、工具标签、停止生成与降级提示。
+
+下一步从 Sprint 7 开始：
+
+- 对话记忆与 Advisor 链路。
+- 可信户外知识资料、Embedding / VectorStore / Retriever。
+- RAG 回答附来源与核验提示；安全提示不被剧情覆盖。
 
 在开始实现前，先检查工作区是否干净，并重新阅读 `AGENTS.md` 和对应 API/AI 文档。

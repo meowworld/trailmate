@@ -30,9 +30,13 @@
 - 非地点动作萌图体验：已完成。
   - 右侧顶部优先展示地点与动作选择，当前位置/体力卡置底；点击休息、饮水、进食、探索、观察后弹窗展示纲手同人动作卡。
   - 动作图片只影响展示，体力、时间与物资仍完全由 Java 规则结算。
+- Sprint 6 流式对话与 Tool Calling：已完成。
+  - `POST /api/ai/leader/stream` SSE 输出 `meta/tool/delta/done`，支持增量显示、停止生成、超时与断连取消。
+  - 四个只读工具（当前状态、可用行动、装备清单、场景信息）通过服务端 `ToolContext` 注入登录用户，工具不写库；非法参数与越权被拒绝。
+  - 后端构建与 `scripts/sprint6-smoke.ps1` 13 项在可用/降级两种模式通过，Sprint 4/5 冒烟回归通过；按用户要求不保留单元测试代码。
 - DeepSeek Harness 迁移：已完成。
   - TrailMate 现有目录已登记为 DSH workspace；首个交接会话已经只读确认架构、数据库、资源和 Sprint 6 下一步。
-- 下一步：Sprint 6 流式对话与 Tool Calling（见 `docs/09-development-roadmap.md`）。
+- 下一步：Sprint 7 Memory 与 RAG（见 `docs/09-development-roadmap.md`）。
 
 ## 技术栈
 
@@ -40,7 +44,7 @@
 |---|---|
 | 后端 | Java 21、Spring Boot 4.2.0、MyBatis-Plus 3.5.18、SaToken 1.46.0、SpringDoc 3.2.1、MySQL 8 |
 | 前端 | Vue 3.5、TypeScript 6、Vite 8、Vue Router 5、Pinia 4、Element Plus 2、Axios |
-| AI（Sprint 5 已接入） | Spring AI 2.1.0、OpenAI-compatible API（未配置 Key 自动降级） |
+| AI（Sprint 5-6 已接入） | Spring AI 2.1.0、OpenAI-compatible API、SSE、只读 Tool Calling（未配置 Key 自动降级） |
 | 数据库迁移 | `database/` 下手动版本化 SQL（不使用 Flyway） |
 
 版本细节与兼容性说明见 [docs/04-technology-stack.md](docs/04-technology-stack.md)。
@@ -68,7 +72,7 @@ trail-mate/
 │       ├── gear/                     # 装备与行前准备
 │       ├── adventure/                # 冒险引擎：场景、旅程、行动、日志
 │       ├── event/                    # 任务、事件、NPC 静态资料
-│       └── ai/                       # AI 状态、领队问答、建议与降级
+│       └── ai/                       # AI 状态、流式领队、只读工具、建议与降级
 └── trailmate-web/
 ```
 
@@ -137,6 +141,7 @@ powershell -ExecutionPolicy Bypass -File scripts/sprint2-smoke.ps1
 powershell -ExecutionPolicy Bypass -File scripts/sprint3-smoke.ps1
 powershell -ExecutionPolicy Bypass -File scripts/sprint4-smoke.ps1
 powershell -ExecutionPolicy Bypass -File scripts/sprint5-smoke.ps1
+powershell -ExecutionPolicy Bypass -File scripts/sprint6-smoke.ps1
 powershell -ExecutionPolicy Bypass -File scripts/journey-gallery-smoke.ps1
 ```
 
@@ -157,6 +162,8 @@ AI 接入（Sprint 5）已切换为 DeepSeek Chat，通过环境变量覆盖，K
 | `AI_API_KEY` | `trailmate-ai-inactive`（降级） | 模型密钥；未设置或为占位值时判定不可用并降级 |
 | `AI_BASE_URL` | `https://api.deepseek.com` | DeepSeek OpenAI-compatible Base URL |
 | `AI_MODEL` | `deepseek-chat`（不可用时状态显示 `inactive`） | 模型名称 |
+
+流式对话超时通过 `trailmate.ai.stream-timeout-seconds` 配置（默认 60s），空闲超时沿用 `trailmate.ai.timeout-seconds`（默认 15s）。
 
 ## 文档导航
 
